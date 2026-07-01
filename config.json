@@ -21,7 +21,7 @@
   "service": {
     "candidate_pool_path": "data/candidates.csv",
     "weekly_selection": {
-      "notify_selection": true,
+      "notify_selection": false,
       "bar_worker_mode": "serial"
     }
   },
