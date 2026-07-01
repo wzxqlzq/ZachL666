@@ -549,6 +549,7 @@ class PartialMarketCapProvider:
 class WeeklyArgs:
     root = ""
     output = ""
+    preselection_output = ""
     lookback_days = 14
     workers = 1
     limit = 0
@@ -1515,6 +1516,7 @@ class MarketDataTests(unittest.TestCase):
         tmp = case_dir("weekly_update")
         root = tmp / "offline"
         output = tmp / "weekly.csv"
+        preselection_output = tmp / "preselection.csv"
         store = OfflineDataStore(str(root))
         store.save_universe(FakeUniverseProvider().load_universe())
         store.save_bars("000001.SZ", make_selector_bars("000001.SZ", count=120))
@@ -1522,6 +1524,7 @@ class MarketDataTests(unittest.TestCase):
         args = WeeklyArgs()
         args.root = str(root)
         args.output = str(output)
+        args.preselection_output = str(preselection_output)
         args.limit = 1
         args.failures_csv = str(tmp / "failures.csv")
         args.target_date = "2026-05-01"
@@ -1538,9 +1541,54 @@ class MarketDataTests(unittest.TestCase):
         self.assertEqual(market_cap_failures, 0)
         self.assertEqual(output_path, output)
         self.assertTrue(output.exists())
+        self.assertTrue(preselection_output.exists())
         self.assertEqual(store.load_universe()[0]["symbol"], "000001.SZ")
         self.assertEqual(store.load_universe()[0]["updated_at"], "2026-05-01")
         self.assertGreater(len(store.load_bars("000001.SZ")), 120)
+
+    def test_weekly_update_writes_preselection_before_trend_filter(self):
+        tmp = case_dir("weekly_update_preselection")
+        root = tmp / "offline"
+        output = tmp / "weekly.csv"
+        preselection_output = tmp / "preselection.csv"
+        store = OfflineDataStore(str(root))
+        store.save_universe(
+            [
+                {
+                    "symbol": "000001.SZ",
+                    "name": "ActiveTrend",
+                    "exchange": "SZ",
+                    "market_cap": "30000000000",
+                    "status": "",
+                }
+            ]
+        )
+        bars = make_selector_bars_with_intraday_active_trend("000001.SZ")
+        store.save_bars("000001.SZ", bars)
+        market_data = CountingMarketData({"000001.SZ": bars})
+
+        args = WeeklyArgs()
+        args.root = str(root)
+        args.output = str(output)
+        args.preselection_output = str(preselection_output)
+        args.target_date = bars[-1].trade_date.isoformat()
+        args.failures_csv = str(tmp / "failures.csv")
+        args.skip_market_cap_refresh = True
+
+        with (
+            patch("run_weekly_update.build_market_data_provider", return_value=market_data),
+            patch("run_weekly_update.build_universe_provider", return_value=FakeMarketCapUniverseProvider()),
+        ):
+            bar_count, bar_failures, _market_cap_count, _market_cap_failures, _ = run_weekly_update(args)
+
+        self.assertEqual(bar_count, 0)
+        self.assertEqual(bar_failures, 0)
+        self.assertTrue(output.exists())
+        self.assertTrue(preselection_output.exists())
+        with preselection_output.open("r", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([row["symbol"] for row in rows], ["000001.SZ"])
+        self.assertEqual(Path(output).read_text(encoding="utf-8-sig").splitlines()[0], "symbol,name,reason")
 
     def test_weekly_update_serial_bar_sync_does_not_sleep_between_symbols(self):
         tmp = case_dir("weekly_update_serial_no_sleep")

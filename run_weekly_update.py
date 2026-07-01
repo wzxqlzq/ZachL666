@@ -19,6 +19,8 @@ from universe_provider import FallbackStockUniverseProvider
 MIN_MARKET_CAP = 20_000_000_000
 DEFAULT_VALIDATION_WINDOW = 121
 DEFAULT_VALIDATION_LOOKBACK_DAYS = 260
+DEFAULT_WEEKLY_OUTPUT_PREFIX = "weekly_"
+DEFAULT_PRESELECTION_OUTPUT_PREFIX = "preselection_"
 
 
 @dataclass(frozen=True)
@@ -209,18 +211,11 @@ def run_weekly_update(args) -> tuple[int, int, int, int, Path]:
     candidates = selection_details.selected
 
     output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["symbol", "name", "reason"])
-        writer.writeheader()
-        for candidate in candidates:
-            writer.writerow(
-                {
-                    "symbol": candidate.symbol,
-                    "name": candidate.name,
-                    "reason": candidate.reason,
-                }
-            )
+    preselection_output = _resolve_preselection_output_path(args, output_path)
+    _write_candidates_csv(preselection_output, selection_details.before_trend_filter)
+    _write_candidates_csv(output_path, candidates)
+    print(f"[selection] preselection_output={preselection_output}")
+    print(f"[selection] output={output_path}")
 
     if getattr(args, "notify_selection", False):
         notifier = build_notification_service()
@@ -263,6 +258,7 @@ def main() -> None:
     parser.add_argument("--target-date", default="auto", help="auto or YYYY-MM-DD")
     parser.add_argument("--target-probe-symbol", default="000001.SZ")
     parser.add_argument("--update-scope", choices=["selection", "full"], default="selection")
+    parser.add_argument("--preselection-output", default="", help="preselection CSV path; defaults beside --output")
     parser.add_argument("--bar-worker-mode", choices=["process", "serial"], default="process")
     parser.add_argument("--bar-workers", type=int, default=4)
     parser.add_argument("--bar-batch-size", type=int, default=20)
@@ -304,6 +300,35 @@ def main() -> None:
 def _default_log_path() -> Path:
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     return Path("logs") / f"weekly_update_{stamp}.log"
+
+
+def _resolve_preselection_output_path(args, output_path: Path) -> Path:
+    explicit = getattr(args, "preselection_output", "")
+    if explicit:
+        return Path(explicit)
+    if output_path.name.startswith(DEFAULT_WEEKLY_OUTPUT_PREFIX):
+        preselection_name = (
+            DEFAULT_PRESELECTION_OUTPUT_PREFIX
+            + output_path.name[len(DEFAULT_WEEKLY_OUTPUT_PREFIX) :]
+        )
+    else:
+        preselection_name = f"preselection_{output_path.name}"
+    return output_path.with_name(preselection_name)
+
+
+def _write_candidates_csv(path: Path, candidates) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["symbol", "name", "reason"])
+        writer.writeheader()
+        for candidate in candidates:
+            writer.writerow(
+                {
+                    "symbol": candidate.symbol,
+                    "name": candidate.name,
+                    "reason": candidate.reason,
+                }
+            )
 
 
 def build_notification_service() -> EmailNotificationService:

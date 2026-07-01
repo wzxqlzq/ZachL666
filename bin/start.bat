@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 
-cd /d "%~dp0" || exit /b 1
+cd /d "%~dp0\.." || exit /b 1
 
 where uv >nul 2>nul
 if errorlevel 1 (

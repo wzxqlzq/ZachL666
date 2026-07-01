@@ -163,10 +163,19 @@ def build_weekly_update_args(config: dict, now: datetime) -> Namespace:
     if not output:
         output_dir = weekly_config.get("output_dir", "selection_results")
         output = str(Path(output_dir) / f"weekly_{now.date().isoformat()}.csv")
+    preselection_output = weekly_config.get("preselection_output")
+    if not preselection_output:
+        output_path = Path(output)
+        if output_path.name.startswith("weekly_"):
+            preselection_name = "preselection_" + output_path.name[len("weekly_") :]
+        else:
+            preselection_name = f"preselection_{output_path.name}"
+        preselection_output = str(output_path.with_name(preselection_name))
 
     return Namespace(
         root=weekly_config.get("root", "data/offline"),
         output=output,
+        preselection_output=preselection_output,
         lookback_days=weekly_config.get("lookback_days", 14),
         workers=weekly_config.get("workers", 4),
         limit=weekly_config.get("limit", 0),

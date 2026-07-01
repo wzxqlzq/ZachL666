@@ -75,6 +75,18 @@ For real alerts, copy `.env.example` to `.env`, update the SMTP values there, th
 uv run python main.py --once
 ```
 
+If you want a one-command launcher, use:
+
+```powershell
+.\bin\start.bat
+```
+
+or on Linux/macOS:
+
+```bash
+./bin/start.sh
+```
+
 The real `.env` file is ignored by git. Values in `.env` override the `email` section in
 `config.json`; supported keys are `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
 `SMTP_SENDER`, and comma-separated `SMTP_RECIPIENTS`.
