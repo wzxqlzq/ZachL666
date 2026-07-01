@@ -218,6 +218,37 @@ data/offline/stock_universe.csv
 data/offline/daily_bars/<symbol>.csv
 ```
 
+## Tracked Symbols Web Page
+
+The project includes a split frontend/backend page for viewing tracked symbols and daily K charts.
+It reads:
+
+- `data/candidates.csv`
+- `portfolio.json`
+- `data/offline/daily_bars/<symbol>.csv`
+
+Start the backend API:
+
+```bash
+uv run python main.py --web --host 127.0.0.1 --port 8000
+```
+
+Start the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open `http://127.0.0.1:5173`.
+
+Available API endpoints:
+
+- `GET /api/health`
+- `GET /api/tracked`
+- `GET /api/bars/<symbol>?limit=180`
+
 The daily bar files are merged by trade date, so incremental updates can safely overlap existing
 data. Sunday has no A-share daily bar; the update fetches data through the most recent trading day.
 

@@ -251,15 +251,28 @@ def run_service(dry_run: bool) -> None:
     service.run_forever()
 
 
+def run_web(host: str, port: int) -> None:
+    ensure_local_files()
+    config = load_config()
+    from web_app import run_web_server
+
+    run_web_server(config, host=host, port=port)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--once", action="store_true", help="run one scan and exit")
     parser.add_argument("--loop", action="store_true", help="scan repeatedly until stopped")
     parser.add_argument("--service", action="store_true", help="run weekly selection and intraday scans on schedule")
+    parser.add_argument("--web", action="store_true", help="serve the tracked-symbols web API")
+    parser.add_argument("--host", default="127.0.0.1", help="web server host")
+    parser.add_argument("--port", type=int, default=8000, help="web server port")
     parser.add_argument("--interval-seconds", type=int, default=60, help="loop scan interval in seconds")
     parser.add_argument("--dry-run", action="store_true", help="print order intents without sending email")
     args = parser.parse_args()
-    if args.service:
+    if args.web:
+        run_web(host=args.host, port=args.port)
+    elif args.service:
         run_service(dry_run=args.dry_run)
     elif args.loop:
         run_loop(dry_run=args.dry_run, interval_seconds=args.interval_seconds)

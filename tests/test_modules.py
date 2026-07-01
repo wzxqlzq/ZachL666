@@ -42,6 +42,7 @@ from universe_provider import (
     FallbackStockUniverseProvider,
     TencentStockUniverseProvider,
 )
+from web_app import TrackedSymbolsService
 
 
 class FakeEmailSender(EmailSender):
@@ -716,6 +717,33 @@ def append_selector_bar(bars, trade_date):
             amount=latest.amount,
         )
     ]
+
+
+def make_strategy_overlay_bars(symbol="000001.SZ"):
+    start = date(2026, 1, 1)
+    raw = [
+        (10.0, 8.0),
+        (10.0, 8.0),
+        (10.0, 8.0),
+        (11.0, 8.0),
+        (10.0, 8.0),
+        (10.0, 7.0),
+    ]
+    bars = []
+    for index, (high, low) in enumerate(raw):
+        bars.append(
+            Bar(
+                symbol=symbol,
+                trade_date=start + timedelta(days=index),
+                open=9.0,
+                high=high,
+                low=low,
+                close=9.0,
+                volume=1000000,
+                amount=9_000_000,
+            )
+        )
+    return bars
 
 
 def make_selector_bars_after_ended_trend(symbol="000001.SZ"):
@@ -2563,6 +2591,143 @@ class PortfolioRepositoryTests(unittest.TestCase):
         self.assertEqual(sold.strategy_status, "FLAT")
         self.assertEqual(raw["positions"]["000001.SZ"]["strategy_stop_loss"], 8.5)
         self.assertEqual(raw["positions"]["000001.SZ"]["strategy_exit_date"], "2026-01-09")
+
+
+class WebAppTests(unittest.TestCase):
+    def test_tracked_symbols_service_merges_candidates_positions_and_latest_bar(self):
+        tmp = case_dir("web_app_service")
+        candidates_path = tmp / "candidates.csv"
+        portfolio_path = tmp / "portfolio.json"
+        offline_root = tmp / "offline"
+        candidates_path.write_text(
+            "symbol,name,reason,status\n"
+            "000001.SZ,Ping An,weekly_selection,\n"
+            "600000.SH,Pudong,portfolio_position,\n",
+            encoding="utf-8",
+        )
+        portfolio_path.write_text(
+            json.dumps(
+                {
+                    "cash": 100000,
+                    "positions": {
+                        "600000.SH": {
+                            "shares": 1000,
+                            "avg_cost": 12.3,
+                            "buy_date": "2026-06-18",
+                            "strategy_status": "LONG",
+                        }
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        store = OfflineDataStore(str(offline_root))
+        store.save_bars(
+            "600000.SH",
+            [
+                Bar("600000.SH", date(2026, 6, 30), 12.0, 12.8, 11.9, 12.5, 1000, 12500),
+                Bar("600000.SH", date(2026, 7, 1), 12.5, 12.9, 12.2, 12.7, 1000, 12700),
+            ],
+        )
+
+        items = TrackedSymbolsService(
+            str(candidates_path),
+            str(portfolio_path),
+            str(offline_root),
+        ).list_tracked_symbols()
+
+        self.assertEqual([item["symbol"] for item in items], ["600000.SH", "000001.SZ"])
+        self.assertEqual(items[0]["position_shares"], 1000)
+        self.assertEqual(items[0]["strategy_status"], "LONG")
+        self.assertEqual(items[0]["latest_trade_date"], "2026-07-01")
+        self.assertEqual(items[0]["latest_close"], 12.7)
+        self.assertEqual(items[0]["tracked_sources"], ["candidate_pool", "portfolio"])
+        self.assertEqual(items[1]["reason"], "weekly_selection")
+
+    def test_tracked_symbols_service_loads_limited_daily_bars(self):
+        tmp = case_dir("web_app_bars")
+        offline_root = tmp / "offline"
+        store = OfflineDataStore(str(offline_root))
+        store.save_bars(
+            "000001.SZ",
+            [
+                Bar("000001.SZ", date(2026, 6, 27), 10.0, 10.5, 9.9, 10.2, 1000, 10200),
+                Bar("000001.SZ", date(2026, 6, 30), 10.2, 10.6, 10.1, 10.4, 1000, 10400),
+                Bar("000001.SZ", date(2026, 7, 1), 10.4, 10.9, 10.3, 10.8, 1000, 10800),
+            ],
+        )
+
+        payload = TrackedSymbolsService(
+            str(tmp / "missing_candidates.csv"),
+            str(tmp / "missing_portfolio.json"),
+            str(offline_root),
+        ).load_daily_bars("000001.SZ", limit=2)
+
+        self.assertEqual(payload["symbol"], "000001.SZ")
+        self.assertEqual([bar["date"] for bar in payload["bars"]], ["2026-06-30", "2026-07-01"])
+
+    def test_tracked_symbols_service_adds_strategy_overlay_and_switches_lines(self):
+        tmp = case_dir("web_app_overlay")
+        offline_root = tmp / "offline"
+        store = OfflineDataStore(str(offline_root))
+        store.save_bars("000001.SZ", make_strategy_overlay_bars())
+
+        payload = TrackedSymbolsService(
+            str(tmp / "missing_candidates.csv"),
+            str(tmp / "missing_portfolio.json"),
+            str(offline_root),
+            entry_window=3,
+            exit_window=2,
+        ).load_daily_bars("000001.SZ", limit=0)
+
+        overlay = payload["strategy_overlay"]
+        points = overlay["points"]
+
+        self.assertEqual(len(points), len(payload["bars"]))
+        self.assertEqual(overlay["trigger_basis"], "daily_high_low_proxy")
+        self.assertEqual(points[0]["strategy_state"], "insufficient_history")
+        self.assertEqual(points[3]["active_line_type"], "exit")
+        self.assertEqual(points[3]["entry_line"], 10.0)
+        self.assertEqual(points[3]["exit_line"], 8.0)
+        self.assertEqual(points[4]["strategy_state"], "active_trend")
+        self.assertEqual(points[5]["strategy_state"], "waiting_entry")
+        self.assertEqual(points[5]["active_line_type"], "entry")
+        self.assertEqual(points[5]["exit_line"], 8.0)
+        self.assertEqual(overlay["current_state"], "waiting_entry")
+        self.assertIn("3日高点入场线", overlay["current_label"])
+
+    def test_tracked_symbols_service_uses_full_history_when_limiting_overlay_output(self):
+        tmp = case_dir("web_app_overlay_limit")
+        offline_root = tmp / "offline"
+        store = OfflineDataStore(str(offline_root))
+        store.save_bars("000001.SZ", make_strategy_overlay_bars())
+
+        payload = TrackedSymbolsService(
+            str(tmp / "missing_candidates.csv"),
+            str(tmp / "missing_portfolio.json"),
+            str(offline_root),
+            entry_window=3,
+            exit_window=2,
+        ).load_daily_bars("000001.SZ", limit=2)
+
+        points = payload["strategy_overlay"]["points"]
+        self.assertEqual([bar["date"] for bar in payload["bars"]], ["2026-01-05", "2026-01-06"])
+        self.assertEqual([point["date"] for point in points], ["2026-01-05", "2026-01-06"])
+        self.assertEqual(points[0]["strategy_state"], "active_trend")
+        self.assertEqual(points[0]["exit_line"], 8.0)
+        self.assertEqual(points[1]["strategy_state"], "waiting_entry")
+        self.assertEqual(points[1]["entry_line"], 11.0)
+
+    def test_tracked_symbols_service_rejects_invalid_symbol(self):
+        tmp = case_dir("web_app_invalid_symbol")
+        service = TrackedSymbolsService(
+            str(tmp / "missing_candidates.csv"),
+            str(tmp / "missing_portfolio.json"),
+            str(tmp / "offline"),
+        )
+
+        with self.assertRaises(ValueError):
+            service.load_daily_bars("../etc/passwd")
 
 
 class IntegrationTests(unittest.TestCase):
