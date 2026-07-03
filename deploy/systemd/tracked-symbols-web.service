@@ -1,0 +1,17 @@
+[Unit]
+Description=Tracked Symbols Web App
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/root/ZachL666
+Environment=WEB_HOST=127.0.0.1
+Environment=WEB_PORT=8000
+ExecStart=/root/ZachL666/bin/start_web_prod.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

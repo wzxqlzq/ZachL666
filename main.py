@@ -251,12 +251,12 @@ def run_service(dry_run: bool) -> None:
     service.run_forever()
 
 
-def run_web(host: str, port: int) -> None:
+def run_web(host: str, port: int, static_dir: str | None = None) -> None:
     ensure_local_files()
     config = load_config()
     from web_app import run_web_server
 
-    run_web_server(config, host=host, port=port)
+    run_web_server(config, host=host, port=port, static_dir=static_dir)
 
 
 def main() -> None:
@@ -267,11 +267,12 @@ def main() -> None:
     parser.add_argument("--web", action="store_true", help="serve the tracked-symbols web API")
     parser.add_argument("--host", default="127.0.0.1", help="web server host")
     parser.add_argument("--port", type=int, default=8000, help="web server port")
+    parser.add_argument("--web-static-dir", default=None, help="frontend static dir to serve together with the API")
     parser.add_argument("--interval-seconds", type=int, default=60, help="loop scan interval in seconds")
     parser.add_argument("--dry-run", action="store_true", help="print order intents without sending email")
     args = parser.parse_args()
     if args.web:
-        run_web(host=args.host, port=args.port)
+        run_web(host=args.host, port=args.port, static_dir=args.web_static_dir)
     elif args.service:
         run_service(dry_run=args.dry_run)
     elif args.loop:

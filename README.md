@@ -4,6 +4,8 @@ This project is a semi-automatic trading alert framework for A-share turtle-styl
 It does not connect to a broker and does not place orders. The first trade gateway only sends
 email alerts and records order intent CSV files for manual review.
 
+Detailed module documentation in Chinese is available under [`docs/README.md`](docs/README.md).
+
 ## Architecture
 
 The project is split into four replaceable modules:
@@ -227,6 +229,8 @@ It reads:
 - `portfolio.json`
 - `data/offline/daily_bars/<symbol>.csv`
 
+### Development Mode
+
 Start the backend API:
 
 ```bash
@@ -248,6 +252,57 @@ Available API endpoints:
 - `GET /api/health`
 - `GET /api/tracked`
 - `GET /api/bars/<symbol>?limit=180`
+
+### Production-Style Deployment
+
+Build the frontend once:
+
+```bash
+./bin/build_web.sh
+```
+
+Then start a single web process that serves both the built frontend and the API:
+
+```bash
+./bin/start_web_prod.sh
+```
+
+This defaults to `0.0.0.0:8000`. Override it if needed:
+
+```bash
+WEB_HOST=0.0.0.0 WEB_PORT=8080 ./bin/start_web_prod.sh
+```
+
+After that, open:
+
+```text
+http://<server-ip>:8000
+```
+
+You can also run the same production mode directly:
+
+```bash
+uv run python main.py --web --host 0.0.0.0 --port 8000 --web-static-dir frontend/dist
+```
+
+For a more formal server deployment with `systemd + nginx`, use:
+
+```bash
+./bin/install_web_prod.sh
+```
+
+This will:
+
+- build the frontend
+- install `nginx` if needed
+- install the `systemd` unit and nginx config
+- start the Python app on `127.0.0.1:8000`
+- expose the site publicly on port `80`
+
+Runtime files in the repo:
+
+- `deploy/systemd/tracked-symbols-web.service`
+- `deploy/nginx/tracked-symbols.conf`
 
 The daily bar files are merged by trade date, so incremental updates can safely overlap existing
 data. Sunday has no A-share daily bar; the update fetches data through the most recent trading day.

@@ -1,5 +1,6 @@
 import csv
 import json
+import mimetypes
 import re
 from datetime import date
 from http import HTTPStatus
@@ -14,6 +15,16 @@ from portfolio import PortfolioRepository
 
 
 SYMBOL_PATTERN = re.compile(r"^[0-9A-Z.]+$")
+TEXT_LIKE_CONTENT_TYPES = {
+    "application/javascript",
+    "application/json",
+    "image/svg+xml",
+}
+STATIC_ASSET_FILENAMES = {
+    "favicon.ico",
+    "manifest.webmanifest",
+    "robots.txt",
+}
 
 
 class TrackedSymbolsService:
@@ -199,6 +210,44 @@ class TrackedSymbolsService:
             raise ValueError("invalid symbol")
 
 
+def resolve_static_root(static_dir: str | None = None) -> Path | None:
+    candidate = (
+        Path(static_dir)
+        if static_dir is not None
+        else Path(__file__).resolve().parent / "frontend" / "dist"
+    )
+    if not candidate.exists() or not candidate.is_dir():
+        if static_dir is not None:
+            raise ValueError(f"static dir not found: {candidate}")
+        return None
+    if not (candidate / "index.html").exists():
+        if static_dir is not None:
+            raise ValueError(f"static dir missing index.html: {candidate}")
+        return None
+    return candidate.resolve()
+
+
+def resolve_static_file(static_root: Path, raw_path: str) -> Path | None:
+    normalized_path = raw_path or "/"
+    if normalized_path == "/":
+        index_path = static_root / "index.html"
+        return index_path if index_path.exists() else None
+
+    relative_path = normalized_path.lstrip("/")
+    candidate = (static_root / relative_path).resolve()
+    if candidate != static_root and static_root not in candidate.parents:
+        return None
+    if candidate.is_file():
+        return candidate
+
+    # SPA routes may contain dot-like stock suffixes such as .SH/.SZ.
+    # Only known static-asset paths should avoid the SPA fallback.
+    if relative_path.startswith("assets/") or relative_path in STATIC_ASSET_FILENAMES:
+        return None
+    fallback = static_root / "index.html"
+    return fallback if fallback.exists() else None
+
+
 class WebAppRequestHandler(BaseHTTPRequestHandler):
     server_version = "TrackedSymbolsAPI/0.2"
 
@@ -215,6 +264,8 @@ class WebAppRequestHandler(BaseHTTPRequestHandler):
             return self._handle_tracked()
         if parsed.path.startswith("/api/bars/"):
             return self._handle_bars(parsed.path, parsed.query)
+        if self.static_root is not None:
+            return self._handle_static(parsed.path)
         self._send_json({"error": "not found"}, status=HTTPStatus.NOT_FOUND)
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -223,6 +274,10 @@ class WebAppRequestHandler(BaseHTTPRequestHandler):
     @property
     def tracked_service(self) -> TrackedSymbolsService:
         return self.server.tracked_service  # type: ignore[attr-defined]
+
+    @property
+    def static_root(self) -> Path | None:
+        return getattr(self.server, "static_root", None)
 
     def _handle_tracked(self) -> None:
         items = self.tracked_service.list_tracked_symbols()
@@ -248,6 +303,27 @@ class WebAppRequestHandler(BaseHTTPRequestHandler):
             return
         self._send_json(payload)
 
+    def _handle_static(self, path: str) -> None:
+        static_root = self.static_root
+        if static_root is None:
+            self._send_json({"error": "not found"}, status=HTTPStatus.NOT_FOUND)
+            return
+
+        target = resolve_static_file(static_root, path)
+        if target is None or not target.exists():
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+
+        content = target.read_bytes()
+        content_type = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in TEXT_LIKE_CONTENT_TYPES:
+            content_type = f"{content_type}; charset=utf-8"
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
     def _send_json(self, payload: dict[str, Any], status: HTTPStatus = HTTPStatus.OK) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -263,7 +339,12 @@ class WebAppRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
 
-def run_web_server(config: dict, host: str = "127.0.0.1", port: int = 8000) -> None:
+def run_web_server(
+    config: dict,
+    host: str = "127.0.0.1",
+    port: int = 8000,
+    static_dir: str | None = None,
+) -> None:
     service_config = config.get("service", {})
     intraday_config = service_config.get("intraday", {})
     strategy_config = config.get("strategy", {})
@@ -274,10 +355,15 @@ def run_web_server(config: dict, host: str = "127.0.0.1", port: int = 8000) -> N
         entry_window=int(strategy_config.get("entry_window", 55)),
         exit_window=int(strategy_config.get("exit_window", 20)),
     )
+    static_root = resolve_static_root(static_dir)
 
     server = ThreadingHTTPServer((host, port), WebAppRequestHandler)
     server.tracked_service = tracked_service  # type: ignore[attr-defined]
-    print(f"Web API running at http://{host}:{port}")
+    server.static_root = static_root  # type: ignore[attr-defined]
+    if static_root is not None:
+        print(f"Web app running at http://{host}:{port} serving {static_root}")
+    else:
+        print(f"Web API running at http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

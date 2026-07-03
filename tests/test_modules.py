@@ -42,7 +42,7 @@ from universe_provider import (
     FallbackStockUniverseProvider,
     TencentStockUniverseProvider,
 )
-from web_app import TrackedSymbolsService
+from web_app import TrackedSymbolsService, resolve_static_file, resolve_static_root
 
 
 class FakeEmailSender(EmailSender):
@@ -2728,6 +2728,32 @@ class WebAppTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             service.load_daily_bars("../etc/passwd")
+
+    def test_resolve_static_root_requires_index_when_explicit_dir_is_given(self):
+        tmp = case_dir("web_static_root")
+        static_dir = tmp / "dist"
+        static_dir.mkdir()
+
+        with self.assertRaises(ValueError):
+            resolve_static_root(str(static_dir))
+
+        (static_dir / "index.html").write_text("<html></html>", encoding="utf-8")
+        self.assertEqual(resolve_static_root(str(static_dir)), static_dir.resolve())
+
+    def test_resolve_static_file_uses_spa_fallback_and_blocks_traversal(self):
+        tmp = case_dir("web_static_file")
+        static_dir = tmp / "dist"
+        assets_dir = static_dir / "assets"
+        assets_dir.mkdir(parents=True)
+        (static_dir / "index.html").write_text("<html>app</html>", encoding="utf-8")
+        (assets_dir / "main.js").write_text("console.log('ok')", encoding="utf-8")
+
+        resolved_root = static_dir.resolve()
+        self.assertEqual(resolve_static_file(resolved_root, "/"), resolved_root / "index.html")
+        self.assertEqual(resolve_static_file(resolved_root, "/assets/main.js"), resolved_root / "assets" / "main.js")
+        self.assertEqual(resolve_static_file(resolved_root, "/tracked/600000.SH"), resolved_root / "index.html")
+        self.assertIsNone(resolve_static_file(resolved_root, "/assets/missing.js"))
+        self.assertIsNone(resolve_static_file(resolved_root, "/../../etc/passwd"))
 
 
 class IntegrationTests(unittest.TestCase):
