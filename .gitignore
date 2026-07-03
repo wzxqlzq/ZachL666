@@ -23,6 +23,7 @@ selection_results/
 # Test scratch directories
 test_tmp/
 test_tmp_commit_*/
+test_tmp_backtest/
 
 # Offline data sync scratch files
 data/offline/sync_failures.csv

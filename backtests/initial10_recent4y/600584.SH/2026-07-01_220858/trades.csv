@@ -1,0 +1,10 @@
+﻿symbol,name,status,entry_signal_date,entry_date,entry_price,shares,entry_reason,exit_signal_date,exit_date,exit_price,exit_reason,gross_pnl,net_pnl,return_pct,holding_days,total_commission,latest_date,latest_price
+600584.SH,长电科技,CLOSED,2023-01-11,2023-01-12,25.6000,7500,Breakout above 55-day high 25.53,2023-04-25,2023-04-26,27.7900,Breakdown below 20-day low 31.35,16425.0000,16425.0000,0.085547,104,0.0000,,
+600584.SH,长电科技,CLOSED,2023-07-14,2023-07-17,34.0400,4300,Breakout above 55-day high 33.73,2023-08-11,2023-08-14,30.8500,Breakdown below 20-day low 32.01; Hit fixed stop loss 31.72,-13717.0000,-13717.0000,-0.093713,28,0.0000,,
+600584.SH,长电科技,CLOSED,2024-03-05,2024-03-06,30.1000,4300,Breakout above 55-day high 29.95,2024-03-07,2024-03-08,27.2100,Hit fixed stop loss 27.77,-12427.0000,-12427.0000,-0.096013,2,0.0000,,
+600584.SH,长电科技,CLOSED,2024-06-17,2024-06-18,30.8500,5800,Breakout above 55-day high 30.73,2024-08-05,2024-08-06,30.2500,Breakdown below 20-day low 30.66,-3480.0000,-3480.0000,-0.019449,49,0.0000,,
+600584.SH,长电科技,CLOSED,2024-10-08,2024-10-09,39.6800,4100,Breakout above 55-day high 36.45,2024-10-11,2024-10-14,36.3000,Hit fixed stop loss 37.30,-13858.0000,-13858.0000,-0.085181,5,0.0000,,
+600584.SH,长电科技,CLOSED,2024-11-06,2024-11-07,42.3500,2200,Breakout above 55-day high 41.75,2024-11-25,2024-11-26,37.4900,Hit fixed stop loss 38.09,-10692.0000,-10692.0000,-0.114758,19,0.0000,,
+600584.SH,长电科技,CLOSED,2025-07-25,2025-07-28,34.8200,8200,Breakout above 55-day high 34.65,2025-11-12,2025-11-13,37.5700,Breakdown below 20-day low 38.34,22550.0000,22550.0000,0.078978,108,0.0000,,
+600584.SH,长电科技,CLOSED,2026-01-12,2026-01-13,43.4000,5400,Breakout above 55-day high 42.83,2026-03-20,2026-03-23,40.3800,Breakdown below 20-day low 42.60,-16308.0000,-16308.0000,-0.069585,69,0.0000,,
+600584.SH,长电科技,OPEN,2026-05-08,2026-05-11,53.7000,2700,Breakout above 55-day high 50.23,,,,,,,0.985847,51,0.0000,2026-07-01,106.6400

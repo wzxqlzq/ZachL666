@@ -1,0 +1,11 @@
+﻿symbol,name,selection_reason,selection_as_of,backtest_start,backtest_end,bars,trade_count,open_positions,total_return_pct,annualized_return_pct,max_drawdown_pct,win_rate_pct,profit_factor,ending_equity,result_dir
+300308.SZ,中际旭创,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,6,1,205.74,32.21,10.3,50.0,8.0686,3057413.0,backtests/initial10_recent4y/300308.SZ/2026-07-01_220857
+000988.SZ,华工科技,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,7,1,41.6,9.08,13.55,42.86,5.7938,1415970.0,backtests/initial10_recent4y/000988.SZ/2026-07-01_220856
+002768.SZ,国恩股份,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,6,1,24.78,5.69,9.12,50.0,6.3511,1247837.0,backtests/initial10_recent4y/002768.SZ/2026-07-01_220857
+600176.SH,中国巨石,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,9,1,22.92,5.29,7.41,33.33,1.8806,1229159.0,backtests/initial10_recent4y/600176.SH/2026-07-01_220858
+600909.SH,华安证券,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,7,1,17.36,4.08,6.07,28.57,1.0581,1173583.0,backtests/initial10_recent4y/600909.SH/2026-07-01_220858
+600584.SH,长电科技,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,964,8,1,11.14,2.67,11.74,25.0,0.553,1111431.0,backtests/initial10_recent4y/600584.SH/2026-07-01_220858
+688249.SH,晶合集成,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,765,7,1,2.5,0.78,4.65,28.57,0.3908,1024972.0,backtests/initial10_recent4y/688249.SH/2026-07-01_220859
+002422.SZ,科伦药业,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,8,0,-2.11,-0.53,4.1,37.5,0.5798,978872.0,backtests/initial10_recent4y/002422.SZ/2026-07-01_220856
+002831.SZ,裕同科技,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,8,1,-3.07,-0.77,6.83,12.5,0.3312,969345.0,backtests/initial10_recent4y/002831.SZ/2026-07-01_220857
+688052.SH,纳芯微,rule_based_turtle_universe,2026-06-30,2022-07-01,2026-07-01,969,8,1,-6.13,-1.57,9.53,0.0,0.0,938663.0,backtests/initial10_recent4y/688052.SH/2026-07-01_220859

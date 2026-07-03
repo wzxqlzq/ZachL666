@@ -1,0 +1,28 @@
+{
+  "config": {
+    "initial_cash": 1000000,
+    "entry_window": 55,
+    "exit_window": 20,
+    "atr_window": 20,
+    "risk_per_trade": 0.01,
+    "lot_size": 100,
+    "stop_atr_multiple": 2.0,
+    "commission_rate": 0.0,
+    "slippage_bps": 0.0
+  },
+  "summary": {
+    "symbols_count": 1,
+    "trade_count": 9,
+    "open_positions_count": 1,
+    "total_return": 0.2291589999999999,
+    "annualized_return": 0.052898926791623335,
+    "max_drawdown": 0.07405621451794109,
+    "win_rate": 0.3333333333333333,
+    "profit_factor": 1.880618958356305,
+    "avg_holding_days": 45.55555555555556,
+    "ending_equity": 1229159.0
+  },
+  "missing_symbols": [],
+  "too_short_symbols": [],
+  "dropped_orders": []
+}

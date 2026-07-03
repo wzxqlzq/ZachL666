@@ -1,0 +1,11 @@
+﻿symbol,name,status,entry_signal_date,entry_date,entry_price,shares,entry_reason,exit_signal_date,exit_date,exit_price,exit_reason,gross_pnl,net_pnl,return_pct,holding_days,total_commission,latest_date,latest_price
+600176.SH,中国巨石,CLOSED,2023-02-13,2023-02-14,13.9600,19300,Breakout above 55-day high 13.77,2023-03-10,2023-03-13,13.2400,Breakdown below 20-day low 13.39; Hit fixed stop loss 13.44,-13896.0000,-13896.0000,-0.051576,27,0.0000,,
+600176.SH,中国巨石,CLOSED,2023-04-18,2023-04-19,14.7000,10900,Breakout above 55-day high 14.40,2023-04-21,2023-04-24,13.2600,Hit fixed stop loss 13.80,-15696.0000,-15696.0000,-0.097959,5,0.0000,,
+600176.SH,中国巨石,CLOSED,2023-07-28,2023-07-31,14.1100,17200,Breakout above 55-day high 13.86,2023-08-11,2023-08-14,13.3800,Hit fixed stop loss 13.55,-12556.0000,-12556.0000,-0.051736,14,0.0000,,
+600176.SH,中国巨石,CLOSED,2024-03-12,2024-03-13,9.4300,17600,Breakout above 55-day high 9.35,2024-03-22,2024-03-25,8.8400,Hit fixed stop loss 8.89,-10384.0000,-10384.0000,-0.062566,12,0.0000,,
+600176.SH,中国巨石,CLOSED,2024-03-26,2024-03-27,9.8800,18200,Breakout above 55-day high 9.79,2024-05-31,2024-06-03,11.0000,Breakdown below 20-day low 10.91,20384.0000,20384.0000,0.113360,68,0.0000,,
+600176.SH,中国巨石,CLOSED,2024-09-30,2024-10-08,12.3400,14600,Breakout above 55-day high 10.31,2024-10-08,2024-10-09,11.1000,Hit fixed stop loss 11.68,-18104.0000,-18104.0000,-0.100486,1,0.0000,,
+600176.SH,中国巨石,CLOSED,2025-03-17,2025-03-18,11.6300,16900,Breakout above 55-day high 11.41,2025-05-27,2025-05-28,10.9800,Breakdown below 20-day low 11.07; Hit fixed stop loss 11.07,-10985.0000,-10985.0000,-0.055890,71,0.0000,,
+600176.SH,中国巨石,CLOSED,2025-07-08,2025-07-09,12.1400,22600,Breakout above 55-day high 11.92,2025-11-21,2025-11-24,14.7200,Breakdown below 20-day low 15.15,58308.0000,58308.0000,0.212521,138,0.0000,,
+600176.SH,中国巨石,CLOSED,2025-12-31,2026-01-05,17.0100,11300,Breakout above 55-day high 16.86,2026-03-19,2026-03-20,23.6300,Breakdown below 20-day low 23.63,74806.0000,74806.0000,0.389183,74,0.0000,,
+600176.SH,中国巨石,OPEN,2026-04-10,2026-04-13,28.8800,3800,Breakout above 55-day high 28.70,,,,,,,1.433172,79,0.0000,2026-07-01,70.2700

@@ -1,0 +1,9 @@
+﻿symbol,name,status,entry_signal_date,entry_date,entry_price,shares,entry_reason,exit_signal_date,exit_date,exit_price,exit_reason,gross_pnl,net_pnl,return_pct,holding_days,total_commission,latest_date,latest_price
+688249.SH,晶合集成,CLOSED,2024-06-19,2024-06-20,15.5400,14700,Breakout above 55-day high 15.25,2024-06-24,2024-06-25,14.9500,Hit fixed stop loss 14.86,-8673.0000,-8673.0000,-0.037967,5,0.0000,,
+688249.SH,晶合集成,CLOSED,2024-09-30,2024-10-08,20.9100,14700,Breakout above 55-day high 15.88,2024-10-09,2024-10-10,21.4000,Hit fixed stop loss 20.24,7203.0000,7203.0000,0.023434,2,0.0000,,
+688249.SH,晶合集成,CLOSED,2024-11-11,2024-11-12,26.6200,5000,Breakout above 55-day high 22.45,2024-11-18,2024-11-19,23.3500,Hit fixed stop loss 24.65,-16350.0000,-16350.0000,-0.122840,7,0.0000,,
+688249.SH,晶合集成,CLOSED,2025-07-23,2025-07-24,22.4200,12700,Breakout above 55-day high 22.22,2025-08-01,2025-08-04,21.5000,Hit fixed stop loss 21.65,-11684.0000,-11684.0000,-0.041035,11,0.0000,,
+688249.SH,晶合集成,CLOSED,2025-08-22,2025-08-25,24.5000,8600,Breakout above 55-day high 23.49,2025-09-03,2025-09-04,23.3800,Hit fixed stop loss 23.38,-9632.0000,-9632.0000,-0.045714,10,0.0000,,
+688249.SH,晶合集成,CLOSED,2025-09-25,2025-09-26,28.8800,4200,Breakout above 55-day high 26.37,2025-11-05,2025-11-06,32.5800,Breakdown below 20-day low 32.16,15540.0000,15540.0000,0.128116,41,0.0000,,
+688249.SH,晶合集成,CLOSED,2026-01-16,2026-01-19,38.7000,2600,Breakout above 55-day high 38.80,2026-02-02,2026-02-03,34.1400,Breakdown below 20-day low 33.67; Hit fixed stop loss 34.96,-11856.0000,-11856.0000,-0.117829,15,0.0000,,
+688249.SH,晶合集成,OPEN,2026-05-14,2026-05-15,39.7000,2800,Breakout above 55-day high 38.84,,,,,,,0.543577,47,0.0000,2026-07-01,61.2800
