@@ -159,6 +159,7 @@ class WeeklySelectionJob:
 def build_weekly_update_args(config: dict, now: datetime) -> Namespace:
     service_config = config.get("service", {})
     weekly_config = service_config.get("weekly_selection", {})
+    selector_config = config.get("selector", {})
     output = weekly_config.get("output")
     if not output:
         output_dir = weekly_config.get("output_dir", "selection_results")
@@ -185,7 +186,7 @@ def build_weekly_update_args(config: dict, now: datetime) -> Namespace:
         provider=weekly_config.get("provider", "akshare"),
         fallback=weekly_config.get("fallback", "eastmoney"),
         akshare_timeout=weekly_config.get("akshare_timeout", 30),
-        akshare_history_source=weekly_config.get("akshare_history_source", "sina"),
+        akshare_history_source=weekly_config.get("akshare_history_source", "auto"),
         market_cap_provider=weekly_config.get("market_cap_provider", "eastmoney"),
         market_cap_fallback=weekly_config.get("market_cap_fallback", "tencent"),
         market_cap_page_size=weekly_config.get("market_cap_page_size", 100),
@@ -195,8 +196,8 @@ def build_weekly_update_args(config: dict, now: datetime) -> Namespace:
         update_scope=weekly_config.get("update_scope", "selection"),
         bar_worker_mode=weekly_config.get("bar_worker_mode", "process"),
         bar_workers=weekly_config.get("bar_workers", 4),
-        bar_batch_size=weekly_config.get("bar_batch_size", 20),
-        bar_timeout_seconds=weekly_config.get("bar_timeout_seconds", 15),
+        bar_batch_size=weekly_config.get("bar_batch_size", 5),
+        bar_timeout_seconds=weekly_config.get("bar_timeout_seconds", 60),
         final_retry_provider=weekly_config.get("final_retry_provider", "eastmoney"),
         skip_up_to_date_bars=weekly_config.get("skip_up_to_date_bars", True),
         validate_offline_bars=weekly_config.get("validate_offline_bars", True),
@@ -205,6 +206,8 @@ def build_weekly_update_args(config: dict, now: datetime) -> Namespace:
         skip_existing_market_cap=weekly_config.get("skip_existing_market_cap", False),
         skip_market_cap_refresh=weekly_config.get("skip_market_cap_refresh", False),
         notify_selection=weekly_config.get("notify_selection", False),
+        selector_settings=selector_config,
+        selector_profile=weekly_config.get("selector_profile"),
     )
 
 

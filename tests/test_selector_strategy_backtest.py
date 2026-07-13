@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 TMP_ROOT = Path(__file__).resolve().parents[1] / "test_tmp_selector_strategy"
 TMP_ROOT.mkdir(exist_ok=True)
 
-from backtest.system import HistoricalBarMarketData, SelectionSnapshot, run_selector_strategy_backtest
+from backtest.system import HistoricalBarMarketData, SelectionSnapshot, load_selection_universe, run_selector_strategy_backtest
 from backtest.types import BacktestConfig
 from models import Bar, StockCandidate
 
@@ -113,6 +113,20 @@ class SelectorStrategyBacktestTests(unittest.TestCase):
         closed = [trade for trade in run.result.trades if trade.status == "CLOSED"][0]
         self.assertEqual(closed.entry_date, date(2026, 1, 7))
         self.assertEqual(closed.exit_date, date(2026, 1, 8))
+
+    def test_load_selection_universe_treats_hyphen_market_cap_as_zero(self):
+        tmp = case_dir("selector_strategy_hyphen_market_cap")
+        universe = tmp / "universe.csv"
+        universe.write_text(
+            "symbol,name,exchange,market_cap,status\n"
+            "000001.SZ,UnknownCap,SZ,-,\n"
+            "000002.SZ,ValidCap,SZ,30000000000,\n",
+            encoding="utf-8",
+        )
+
+        candidates = load_selection_universe(universe)
+
+        self.assertEqual([candidate.symbol for candidate in candidates], ["000002.SZ"])
 
 
 if __name__ == "__main__":

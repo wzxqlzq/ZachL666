@@ -43,7 +43,7 @@
 4. 更新缺失或过期的市值数据。
 5. 校验离线日线完整性。
 6. 对需要更新的股票补齐历史日线。
-7. 跑 `RuleBasedStockSelector`，生成预选和终选结果。
+7. 按配置的 selector profile 跑选股，默认是 `rule_based`，生成预选和终选结果。
 8. 可选发送周选股邮件。
 
 ## 输出文件
@@ -62,7 +62,7 @@
 - 本周终选列表。
 - 当前活跃持仓。
 
-合并成 `candidate_pool.csv`，供 `CsvStockSelector` 在盘中模式下读取。
+合并成 `candidates.csv`，供 `CsvStockSelector` 在盘中模式下读取。
 
 ## 运行建议
 

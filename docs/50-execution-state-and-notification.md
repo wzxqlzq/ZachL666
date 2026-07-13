@@ -43,7 +43,7 @@
 
 ## `CandidatePoolRepository`
 
-`candidate_pool.py` 负责把两类来源合并成 `data/candidate_pool.csv`。
+`candidate_pool.py` 负责把两类来源合并成 `data/candidates.csv`。
 
 - 周选股结果。
 - 当前仍处于策略持仓状态的股票。

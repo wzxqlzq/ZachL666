@@ -4,13 +4,25 @@
     "timezone": "Asia/Shanghai"
   },
   "selector": {
-    "provider": "rule_based",
-    "csv_path": "data/candidates.csv",
-    "universe_csv_path": "data/stock_universe.csv",
-    "min_avg_amount_20": 500000000,
-    "min_atr_ratio": 0.03,
-    "max_atr_ratio": 0.07,
-    "min_market_cap": 20000000000
+    "active_profile": "rule_based",
+    "profiles": {
+      "rule_based": {
+        "type": "rule_based",
+        "config": {
+          "universe_csv_path": "data/stock_universe.csv",
+          "min_avg_amount_20": 500000000,
+          "min_atr_ratio": 0.03,
+          "max_atr_ratio": 0.07,
+          "min_market_cap": 20000000000
+        }
+      },
+      "candidate_pool": {
+        "type": "csv",
+        "config": {
+          "csv_path": "data/candidates.csv"
+        }
+      }
+    }
   },
   "market_data": {
     "provider": "akshare",
@@ -35,7 +47,7 @@
       "provider": "akshare",
       "fallback": "eastmoney",
       "akshare_timeout": 30,
-      "akshare_history_source": "sina",
+      "akshare_history_source": "auto",
       "market_cap_provider": "eastmoney",
       "market_cap_fallback": "tencent",
       "market_cap_page_size": 100,
@@ -44,13 +56,14 @@
       "update_scope": "selection",
       "bar_worker_mode": "process",
       "bar_workers": 4,
-      "bar_batch_size": 20,
-      "bar_timeout_seconds": 15,
+      "bar_batch_size": 5,
+      "bar_timeout_seconds": 60,
       "final_retry_provider": "eastmoney",
       "skip_up_to_date_bars": true,
       "skip_existing_market_cap": false,
       "skip_market_cap_refresh": false,
-      "notify_selection": false
+      "notify_selection": false,
+      "selector_profile": "rule_based"
     },
     "intraday": {
       "enabled": true,

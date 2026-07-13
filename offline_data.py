@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Callable, Protocol
 
+from market_cap import market_cap_value, parse_market_cap_value
 from models import Bar, Quote
 
 
@@ -77,8 +78,11 @@ class OfflineDataStore:
         return updated_count
 
     def _market_cap_value(self, row: dict[str, str]) -> float:
-        raw = row.get("market_cap") or row.get("total_market_cap") or "0"
-        return float(str(raw).replace(",", ""))
+        return market_cap_value(row)
+
+    @staticmethod
+    def _parse_market_cap_value(raw: object) -> float:
+        return parse_market_cap_value(raw)
 
     def save_bars(self, symbol: str, bars: list[Bar]) -> None:
         self.daily_dir.mkdir(parents=True, exist_ok=True)
@@ -290,6 +294,7 @@ class OfflineDataSync:
                     try:
                         market_cap_rows.append(future.result())
                     except Exception as exc:
+                        self._progress(f"[market_caps_error] symbol={symbol} error={type(exc).__name__}: {exc}")
                         failures.append((symbol, str(exc)))
                     if completed % self.progress_interval == 0 or completed == total:
                         self._progress(
@@ -329,6 +334,12 @@ class OfflineDataSync:
                 try:
                     market_cap_rows.extend(future.result())
                 except Exception as exc:
+                    preview = ",".join(batch[:3])
+                    if len(batch) > 3:
+                        preview += ",..."
+                    self._progress(
+                        f"[market_caps_error] batch_symbols={preview} size={len(batch)} error={type(exc).__name__}: {exc}"
+                    )
                     failures.extend((symbol, str(exc)) for symbol in batch)
                 completed_symbols = min(completed_batches * batch_size, total_symbols)
                 if completed_batches % self.progress_interval == 0 or completed_batches == total_batches:

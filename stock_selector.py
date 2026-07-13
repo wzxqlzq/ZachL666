@@ -1,10 +1,10 @@
 import csv
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 from interfaces import MarketDataProvider
-from models import Bar, StockCandidate
+from market_cap import market_cap_value
+from models import Bar, StockCandidate, StockSelectionDetails
 
 
 class CsvStockSelector:
@@ -12,6 +12,18 @@ class CsvStockSelector:
         self.csv_path = Path(csv_path)
 
     def select(self, as_of: date) -> list[StockCandidate]:
+        return self.select_with_details(as_of).selected
+
+    def select_with_details(self, as_of: date) -> StockSelectionDetails:
+        del as_of
+        candidates = self._load_candidates()
+        return StockSelectionDetails(
+            before_trend_filter=candidates,
+            selected=candidates,
+            excluded_by_active_trend=[],
+        )
+
+    def _load_candidates(self) -> list[StockCandidate]:
         if not self.csv_path.exists():
             return []
 
@@ -38,13 +50,6 @@ class CsvStockSelector:
         if "ST" in name.upper():
             return True
         return status in {"suspended", "delisted", "exclude"}
-
-
-@dataclass(frozen=True)
-class StockSelectionDetails:
-    before_trend_filter: list[StockCandidate]
-    selected: list[StockCandidate]
-    excluded_by_active_trend: list[StockCandidate]
 
 
 class RuleBasedStockSelector:
@@ -133,8 +138,7 @@ class RuleBasedStockSelector:
         return status in {"suspended", "delisted", "exclude"}
 
     def _market_cap(self, row: dict[str, str]) -> float:
-        raw = row.get("market_cap") or row.get("total_market_cap") or "0"
-        return float(raw.replace(",", ""))
+        return market_cap_value(row)
 
     def _passes_price_and_volume_rules(self, bars: list[Bar]) -> bool:
         return self._passes_simple_price_and_volume_rules(bars) and self._is_waiting_for_next_breakout(bars)
@@ -149,8 +153,6 @@ class RuleBasedStockSelector:
         ma120 = sum(closes[-120:]) / 120
         amount20 = sum(self._amount(bar) for bar in bars[-20:]) / 20
         atr20 = self._atr(bars[-21:])
-        low20 = min(bar.low for bar in bars[-20:])
-        low10 = min(bar.low for bar in bars[-10:])
         prev55_high = max(bar.high for bar in bars[-56:-1])
 
         return all(
@@ -159,8 +161,6 @@ class RuleBasedStockSelector:
                 ma50 > ma120,
                 amount20 > self.min_avg_amount_20,
                 self.min_atr_ratio < atr20 / latest.close < self.max_atr_ratio,
-                low20 > ma120,
-                low10 > ma50,
                 latest.high < prev55_high,
             ]
         )

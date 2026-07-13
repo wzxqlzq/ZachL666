@@ -1,11 +1,14 @@
 from datetime import date, datetime
 from typing import Protocol
 
-from models import Bar, OrderIntent, Position, Quote, Signal, StockCandidate
+from models import Bar, OrderIntent, Position, Quote, Signal, StockCandidate, StockSelectionDetails
 
 
 class StockSelector(Protocol):
     def select(self, as_of: date) -> list[StockCandidate]:
+        ...
+
+    def select_with_details(self, as_of: date) -> StockSelectionDetails:
         ...
 
 

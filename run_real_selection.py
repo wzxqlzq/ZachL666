@@ -7,7 +7,7 @@ from pathlib import Path
 import requests
 
 from market_data import EastmoneyMarketDataProvider
-from stock_selector import RuleBasedStockSelector
+from selector_factory import build_inline_selector_settings, build_selector_from_settings
 
 
 class MemoryMarketDataProvider:
@@ -165,9 +165,18 @@ def main() -> None:
             if index % 50 == 0 or index == len(futures):
                 print(f"Fetched bars: {index}/{len(futures)}, failures: {len(failures)}")
 
-    selector = RuleBasedStockSelector(
-        universe_csv_path=str(universe_path),
+    selector = build_selector_from_settings(
+        build_inline_selector_settings(
+            "rule_based",
+            {
+                "universe_csv_path": str(universe_path),
+            },
+            profile_name="real_selection",
+        ),
         market_data=MemoryMarketDataProvider(bars_by_symbol),
+        profile_name="real_selection",
+        eligible_symbols=set(bars_by_symbol),
+        universe_csv_path=str(universe_path),
     )
     candidates = selector.select(date.today())
     if args.limit:

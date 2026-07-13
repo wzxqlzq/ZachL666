@@ -9,6 +9,8 @@
 - `CsvStockSelector`: 从固定 CSV 直接读取候选池，适合手工指定股票。
 - `RuleBasedStockSelector`: 从全市场股票池中按规则筛选，适合周度自动更新。
 
+当前运行时不会直接在业务脚本里写死某个具体类，而是通过 selector profile 构建选股器。默认内置的 profile type 仍然是 `csv` 和 `rule_based`。
+
 ## `CsvStockSelector`
 
 这个实现会读取 CSV，并自动剔除以下标的。
@@ -16,7 +18,12 @@
 - 名称中含 `ST`。
 - `status` 为 `suspended`、`delisted`、`exclude`。
 
-适合 `data/candidate_pool.csv` 这类“已经筛好的候选池”输入。
+适合 `data/candidates.csv` 这类“已经筛好的候选池”输入。
+
+它同时支持：
+
+- `select(as_of)`: 返回最终候选列表。
+- `select_with_details(as_of)`: 返回 `StockSelectionDetails`，其中 `before_trend_filter` 与 `selected` 相同。
 
 ## `RuleBasedStockSelector`
 
@@ -46,8 +53,6 @@
 - `MA50 > MA120`。
 - 最近 20 日平均成交额高于 `min_avg_amount_20`。
 - `ATR20 / 最新收盘价` 在 `[min_atr_ratio, max_atr_ratio]` 区间内。
-- 最近 20 日最低价高于 `MA120`。
-- 最近 10 日最低价高于 `MA50`。
 - 最新最高价低于前 55 日高点，意味着还没有重新突破。
 
 ## 趋势状态过滤

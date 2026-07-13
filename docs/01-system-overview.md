@@ -42,6 +42,6 @@
 
 ## 设计边界
 
-- 选股与交易信号分离。`RuleBasedStockSelector` 决定“看哪些票”，`TurtleStrategyEngine` 决定“何时买卖”。
+- 选股与交易信号分离。当前激活的 selector profile 决定“看哪些票”，`TurtleStrategyEngine` 决定“何时买卖”。
 - 实时与回测共享同一套海龟规则。核心逻辑集中在 `turtle_rules.py`，避免两套实现漂移。
 - 持仓文件记录的是“策略状态”，不是券商账户真值。实际成交、可卖数量、T+1 可用性仍需要人工或外部交易系统确认。

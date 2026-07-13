@@ -13,20 +13,34 @@ from backtest.system import (
 )
 from backtest.types import BacktestConfig
 from main import apply_env_overrides, deep_merge, load_dotenv, load_json
+from selector_factory import build_selector_from_settings, resolve_selector_profile
 
 
 def main() -> None:
     args = parse_args()
     config = load_runtime_config(args.config)
+    selector_settings = config.get("selector", {})
+    end_date = parse_date(args.end_date)
+    profile_name, universe, universe_csv_path, csv_path = _load_backtest_universe(
+        selector_settings,
+        profile_name=args.selector_profile,
+        as_of=end_date,
+        universe_csv_override=args.universe_csv,
+    )
     strategy_config = config.get("strategy", {})
-    universe = load_selection_universe(args.universe_csv)
     bars_by_symbol, missing = load_bars_for_symbols_with_history(
         [candidate.symbol for candidate in universe],
         args.offline_root,
-        parse_date(args.end_date),
+        end_date,
     )
     eligible_universe = [candidate for candidate in universe if candidate.symbol in bars_by_symbol]
-    selector = build_selector_for_bars(universe_csv_path=args.universe_csv, bars_by_symbol=bars_by_symbol)
+    selector = build_selector_for_bars(
+        selector_settings=selector_settings,
+        bars_by_symbol=bars_by_symbol,
+        profile_name=profile_name,
+        universe_csv_path=universe_csv_path,
+        csv_path=csv_path,
+    )
     backtest_config = BacktestConfig(
         initial_cash=args.initial_cash if args.initial_cash is not None else float(strategy_config.get("account_equity", 1_000_000)),
         entry_window=args.entry_window if args.entry_window is not None else int(strategy_config.get("entry_window", 55)),
@@ -48,7 +62,7 @@ def main() -> None:
         selector=selector,
         config=backtest_config,
         start_date=parse_date(args.start_date),
-        end_date=parse_date(args.end_date),
+        end_date=end_date,
         probe_symbol=args.probe_symbol,
     )
     run.result.missing_symbols = sorted(missing)
@@ -77,7 +91,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--offline-root", default="data/offline")
-    parser.add_argument("--universe-csv", default="data/offline/stock_universe.csv")
+    parser.add_argument("--selector-profile", default=None)
+    parser.add_argument("--universe-csv", default=None)
     parser.add_argument("--probe-symbol", default="000001.SZ")
     parser.add_argument("--output-dir", default="backtests/selector_strategy")
     parser.add_argument("--start-date", required=True)
@@ -112,6 +127,38 @@ def load_runtime_config(config_path: str) -> dict:
         raise FileNotFoundError(f"config file not found: {config_path}")
     apply_env_overrides(config)
     return config
+
+
+def _load_backtest_universe(
+    selector_settings: dict[str, object],
+    *,
+    profile_name: str | None,
+    as_of: date,
+    universe_csv_override: str | None,
+) -> tuple[str, list, str | None, str | None]:
+    resolved_profile_name, definition = resolve_selector_profile(selector_settings, profile_name=profile_name)
+    selector_type = str(definition.get("type") or "").strip()
+    raw_config = definition.get("config", {})
+    if not isinstance(raw_config, dict):
+        raise ValueError(f"selector profile {resolved_profile_name!r} config must be an object")
+    profile_config = dict(raw_config)
+
+    if selector_type == "rule_based":
+        universe_csv_path = universe_csv_override or str(profile_config.get("universe_csv_path") or "data/offline/stock_universe.csv")
+        return resolved_profile_name, load_selection_universe(universe_csv_path), universe_csv_path, None
+
+    if selector_type == "csv":
+        csv_path = str(profile_config.get("csv_path") or "").strip()
+        if not csv_path:
+            raise ValueError(f"selector profile {resolved_profile_name!r} type 'csv' requires csv_path")
+        selector = build_selector_from_settings(
+            selector_settings,
+            profile_name=resolved_profile_name,
+            csv_path=csv_path,
+        )
+        return resolved_profile_name, selector.select(as_of), None, csv_path
+
+    raise ValueError(f"selector profile {resolved_profile_name!r} is not supported by selector_strategy_backtest")
 
 
 def _pct(value: int | float | None) -> str:

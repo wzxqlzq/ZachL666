@@ -1,9 +1,13 @@
 import csv
 import logging
 import time
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
+
+import requests
 
 from models import Bar, Quote, StockCandidate
 
@@ -82,9 +86,9 @@ class AkshareMarketDataProvider:
         if self.history_source != "auto":
             raise ValueError(f"Unsupported AKShare history source: {self.history_source}")
         try:
-            return self._load_daily_bars_from_hist(symbol, end_date=end_date)
-        except Exception:
             return self._load_daily_bars_from_daily(symbol, end_date=end_date)
+        except Exception:
+            return self._load_daily_bars_from_hist(symbol, end_date=end_date)
 
     def _load_daily_bars_from_hist(self, symbol: str, end_date: date | None = None) -> list[Bar]:
         end = end_date or date.today()
@@ -117,12 +121,21 @@ class AkshareMarketDataProvider:
     def _load_daily_bars_from_daily(self, symbol: str, end_date: date | None = None) -> list[Bar]:
         end = end_date or date.today()
         start = end - timedelta(days=self.lookback_days)
-        df = self.ak.stock_zh_a_daily(
-            symbol=self._sina_symbol(symbol),
-            start_date=start.strftime("%Y%m%d"),
-            end_date=end.strftime("%Y%m%d"),
-            adjust=self.adjust,
-        )
+        with self._requests_get_timeout():
+            if self._is_cdr_symbol(symbol) and hasattr(self.ak, "stock_zh_a_cdr_daily"):
+                # AKShare exposes a dedicated CDR history endpoint for 689*** listings.
+                df = self.ak.stock_zh_a_cdr_daily(
+                    symbol=self._sina_symbol(symbol),
+                    start_date=start.strftime("%Y%m%d"),
+                    end_date=end.strftime("%Y%m%d"),
+                )
+            else:
+                df = self.ak.stock_zh_a_daily(
+                    symbol=self._sina_symbol(symbol),
+                    start_date=start.strftime("%Y%m%d"),
+                    end_date=end.strftime("%Y%m%d"),
+                    adjust=self.adjust,
+                )
         bars: list[Bar] = []
         for row in self._records(df):
             trade_date = self._parse_date(self._value(row, "date", "日期"))
@@ -139,6 +152,25 @@ class AkshareMarketDataProvider:
                 )
             )
         return sorted(bars, key=lambda item: item.trade_date)
+
+    @contextmanager
+    def _requests_get_timeout(self):
+        if self.timeout is None:
+            yield
+            return
+        import requests
+
+        original_get = requests.get
+
+        def wrapped_get(*args, **kwargs):
+            kwargs.setdefault("timeout", self.timeout)
+            return original_get(*args, **kwargs)
+
+        with patch("requests.get", side_effect=wrapped_get):
+            yield
+
+    def _is_cdr_symbol(self, symbol: str) -> bool:
+        return self._plain_symbol(symbol).startswith("689")
 
     def get_quote(self, symbol: str, at: datetime | None = None) -> Quote:
         failures: list[str] = []
@@ -160,6 +192,29 @@ class AkshareMarketDataProvider:
                 logging.warning(message)
                 print(message)
         raise RuntimeError(f"All AKShare quote sources failed for {symbol}: " + " | ".join(failures))
+
+    def suspended_reason(self, symbol: str, target_trade_date: date) -> str | None:
+        snapshot = self._sina_realtime_snapshot(symbol)
+        if not snapshot:
+            return None
+        if snapshot["trade_date"] != target_trade_date:
+            return None
+        no_trading = (
+            snapshot["price"] > 0
+            and snapshot["price"] == snapshot["prevclose"]
+            and snapshot["open"] == 0
+            and snapshot["high"] == 0
+            and snapshot["low"] == 0
+            and snapshot["volume"] == 0
+            and snapshot["amount"] == 0
+        )
+        if not no_trading:
+            return None
+        return (
+            "sina realtime shows no trading on "
+            f"{target_trade_date.isoformat()} price={snapshot['price']:.3f} "
+            f"prevclose={snapshot['prevclose']:.3f} volume=0 amount=0"
+        )
 
     def _quote_from_spot_em(self, symbol: str, at: datetime | None = None) -> Quote:
         df = self.ak.stock_zh_a_spot_em()
@@ -408,6 +463,36 @@ class AkshareMarketDataProvider:
         if matched_name and matched_name.startswith("f"):
             return self._float(raw) / 100
         return self._float(raw)
+
+    def _sina_realtime_snapshot(self, symbol: str) -> dict[str, object] | None:
+        response = requests.get(
+            f"https://hq.sinajs.cn/list={self._sina_symbol(symbol)}",
+            timeout=self.timeout,
+            headers={"Referer": "https://finance.sina.com.cn"},
+        )
+        text = response.text.strip()
+        if '"' not in text:
+            return None
+        payload = text.split('"', 1)[1].rsplit('"', 1)[0]
+        fields = payload.split(",")
+        if len(fields) < 32:
+            return None
+        trade_date = fields[30].strip()
+        if not trade_date:
+            return None
+        return {
+            "name": fields[0].strip(),
+            "open": self._float(fields[1]),
+            "prevclose": self._float(fields[2]),
+            "price": self._float(fields[3]),
+            "high": self._float(fields[4]),
+            "low": self._float(fields[5]),
+            "volume": int(self._float(fields[8])),
+            "amount": self._float(fields[9]),
+            "trade_date": datetime.strptime(trade_date, "%Y-%m-%d").date(),
+            "time": fields[31].strip(),
+            "state": fields[32].strip() if len(fields) > 32 else "",
+        }
 
 
 class EastmoneyMarketDataProvider:

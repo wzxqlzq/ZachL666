@@ -14,8 +14,8 @@ from notifier import EmailNotificationService, SmtpEmailSender
 from offline_data import OfflineDataStore, OfflineMarketDataProvider
 from portfolio import PortfolioRepository
 from runner import Runner
+from selector_factory import build_selector_from_config, build_selector_from_definition
 from service import ScheduledService, WeeklySelectionJob, build_weekly_update_args, parse_trading_sessions
-from stock_selector import CsvStockSelector, RuleBasedStockSelector
 from signal_store import SignalStore
 from strategy import TurtleStrategyEngine
 from trade_gateway import AlertTradeGateway
@@ -121,20 +121,12 @@ def build_market_data(config: dict, provider: str | None = None):
     raise ValueError(f"Unsupported market data provider: {provider}")
 
 
-def build_selector(config: dict, market_data):
-    provider = config["selector"].get("provider", "csv")
-    if provider == "csv":
-        return CsvStockSelector(config["selector"]["csv_path"])
-    if provider == "rule_based":
-        return RuleBasedStockSelector(
-            universe_csv_path=config["selector"]["universe_csv_path"],
-            market_data=market_data,
-            min_avg_amount_20=config["selector"].get("min_avg_amount_20", 500_000_000),
-            min_atr_ratio=config["selector"].get("min_atr_ratio", 0.03),
-            max_atr_ratio=config["selector"].get("max_atr_ratio", 0.07),
-            min_market_cap=config["selector"].get("min_market_cap", 20_000_000_000),
-        )
-    raise ValueError(f"Unsupported selector provider: {provider}")
+def build_selector(config: dict, market_data, profile_name: str | None = None):
+    return build_selector_from_config(
+        config,
+        market_data=market_data,
+        profile_name=profile_name,
+    )
 
 
 def build_runner(config: dict, dry_run: bool) -> Runner:
@@ -160,14 +152,21 @@ def build_runner_with_components(config: dict, dry_run: bool, selector, market_d
 def build_intraday_runner(config: dict, dry_run: bool) -> Runner:
     service_config = config.get("service", {})
     intraday_config = service_config.get("intraday", {})
-    candidate_pool_path = service_config.get("candidate_pool_path") or config["selector"]["csv_path"]
+    candidate_pool_path = service_config.get("candidate_pool_path", "data/candidates.csv")
     offline_root = intraday_config.get("offline_root", "data/offline")
     quote_provider_name = intraday_config.get("quote_provider", "akshare")
     market_data = SplitMarketDataProvider(
         daily_bars_provider=OfflineMarketDataProvider(OfflineDataStore(offline_root)),
         quote_provider=build_market_data(config, provider=quote_provider_name),
     )
-    selector = CsvStockSelector(candidate_pool_path)
+    selector = build_selector_from_definition(
+        {
+            "type": "csv",
+            "config": {
+                "csv_path": candidate_pool_path,
+            },
+        }
+    )
     return build_runner_with_components(config, dry_run=dry_run, selector=selector, market_data=market_data)
 
 
@@ -175,7 +174,7 @@ def build_service(config: dict, dry_run: bool) -> ScheduledService:
     service_config = config.get("service", {})
     intraday_config = service_config.get("intraday", {})
     weekly_config = service_config.get("weekly_selection", {})
-    candidate_pool_path = service_config.get("candidate_pool_path") or config["selector"]["csv_path"]
+    candidate_pool_path = service_config.get("candidate_pool_path", "data/candidates.csv")
     now = datetime.now()
     weekly_time = datetime.strptime(weekly_config.get("time", "00:30"), "%H:%M").time()
 

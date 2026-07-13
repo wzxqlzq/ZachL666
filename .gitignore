@@ -24,6 +24,7 @@ selection_results/
 test_tmp/
 test_tmp_commit_*/
 test_tmp_backtest/
+test_tmp_selector_strategy/
 
 # Offline data sync scratch files
 data/offline/sync_failures.csv

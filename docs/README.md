@@ -39,7 +39,7 @@
 - `data/offline/stock_universe.csv`: 离线股票池。
 - `data/offline/daily_bars/<symbol>.csv`: 单标的离线日线。
 - `selection_results/*.csv`: 周选股结果与预选结果。
-- `data/candidate_pool.csv`: 盘中扫描使用的候选池。
+- `data/candidates.csv`: 盘中扫描使用的候选池。
 - `data/portfolio.json`: 策略状态持仓。
 - `data/signals.json`: 已发送信号去重存档。
 - `orders/*.csv`: 订单意图记录。

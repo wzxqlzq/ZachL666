@@ -349,7 +349,7 @@ def run_web_server(
     intraday_config = service_config.get("intraday", {})
     strategy_config = config.get("strategy", {})
     tracked_service = TrackedSymbolsService(
-        candidate_pool_path=service_config.get("candidate_pool_path") or config["selector"]["csv_path"],
+        candidate_pool_path=service_config.get("candidate_pool_path", "data/candidates.csv"),
         portfolio_path=config["paths"]["portfolio"],
         offline_root=intraday_config.get("offline_root", "data/offline"),
         entry_window=int(strategy_config.get("entry_window", 55)),

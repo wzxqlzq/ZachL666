@@ -4,6 +4,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Protocol
 
+from market_cap import market_cap_value
+
 
 class StockUniverseProvider(Protocol):
     def load_universe(self) -> list[dict[str, str]]:
@@ -375,5 +377,4 @@ class FallbackStockUniverseProvider:
         return primary_rows + fallback_rows
 
     def _market_cap_value(self, row: dict[str, str]) -> float:
-        raw = row.get("market_cap") or row.get("total_market_cap") or "0"
-        return float(str(raw).replace(",", ""))
+        return market_cap_value(row)

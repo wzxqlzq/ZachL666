@@ -7,11 +7,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
+from market_cap import market_cap_value
 from market_data import FallbackMarketDataProvider
 from models import Bar
 from notifier import EmailNotificationService, SelectionReport, SmtpEmailSender
 from offline_data import OfflineDataStore, OfflineDataSync, OfflineMarketDataProvider
-from stock_selector import RuleBasedStockSelector
+from selector_factory import build_inline_selector_settings, build_selector_from_settings
 from sync_offline_data import build_market_data_provider, build_universe_provider, write_failures
 from universe_provider import FallbackStockUniverseProvider
 
@@ -203,11 +204,11 @@ def run_weekly_update(args) -> tuple[int, int, int, int, Path]:
     else:
         print(f"[bars] all selection symbols fresh target={target_trade_date.isoformat()}")
 
-    selection_details = RuleBasedStockSelector(
-        universe_csv_path=str(store.universe_path),
-        market_data=OfflineMarketDataProvider(store),
+    selection_details = _build_selection_selector(
+        args,
+        store,
         eligible_symbols=fresh_selection_symbols,
-    ).select_with_details(date.today())
+    ).select_with_details(target_trade_date)
     candidates = selection_details.selected
 
     output_path = Path(args.output)
@@ -249,7 +250,7 @@ def main() -> None:
     parser.add_argument(
         "--akshare-history-source",
         choices=["auto", "eastmoney", "sina"],
-        default="sina",
+        default="auto",
     )
     parser.add_argument("--market-cap-provider", choices=["eastmoney", "tencent"], default="eastmoney")
     parser.add_argument("--market-cap-fallback", choices=["none", "eastmoney", "tencent"], default="tencent")
@@ -259,10 +260,12 @@ def main() -> None:
     parser.add_argument("--target-probe-symbol", default="000001.SZ")
     parser.add_argument("--update-scope", choices=["selection", "full"], default="selection")
     parser.add_argument("--preselection-output", default="", help="preselection CSV path; defaults beside --output")
+    parser.add_argument("--config", default="config.json", help="config path used to resolve selector profiles")
+    parser.add_argument("--selector-profile", default="", help="selector profile name; defaults to selector.active_profile")
     parser.add_argument("--bar-worker-mode", choices=["process", "serial"], default="process")
     parser.add_argument("--bar-workers", type=int, default=4)
-    parser.add_argument("--bar-batch-size", type=int, default=20)
-    parser.add_argument("--bar-timeout-seconds", type=float, default=15)
+    parser.add_argument("--bar-batch-size", type=int, default=5)
+    parser.add_argument("--bar-timeout-seconds", type=float, default=60)
     parser.add_argument("--final-retry-provider", choices=["none", "akshare", "eastmoney"], default="eastmoney")
     parser.add_argument("--skip-up-to-date-bars", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--validate-offline-bars", action=argparse.BooleanOptionalAction, default=True)
@@ -276,6 +279,8 @@ def main() -> None:
     parser.add_argument("--skip-market-cap-refresh", action="store_true")
     parser.add_argument("--notify-selection", action="store_true", help="send the weekly selection report by email")
     args = parser.parse_args()
+    args.selector_profile = args.selector_profile or None
+    args.selector_settings = _load_selector_settings_from_config(args.config)
 
     log_path = Path(args.log_file) if args.log_file else _default_log_path()
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -300,6 +305,44 @@ def main() -> None:
 def _default_log_path() -> Path:
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     return Path("logs") / f"weekly_update_{stamp}.log"
+
+
+def _load_selector_settings_from_config(config_path: str) -> dict[str, object]:
+    from main import apply_env_overrides, deep_merge, load_dotenv, load_json
+
+    load_dotenv()
+    base = load_json("config.example.json")
+    config_file = Path(config_path)
+    if config_file.exists():
+        config = deep_merge(base, load_json(str(config_file)))
+    elif config_file.name == "config.json":
+        config = base
+    else:
+        raise FileNotFoundError(f"config file not found: {config_path}")
+    apply_env_overrides(config)
+    return config.get("selector", {})
+
+
+def _default_selector_settings(universe_csv_path: str) -> dict[str, object]:
+    return build_inline_selector_settings(
+        "rule_based",
+        {
+            "universe_csv_path": universe_csv_path,
+        },
+        profile_name="rule_based",
+    )
+
+
+def _build_selection_selector(args, store: OfflineDataStore, *, eligible_symbols: set[str]):
+    selector_settings = getattr(args, "selector_settings", None) or _default_selector_settings(str(store.universe_path))
+    selector_profile = getattr(args, "selector_profile", None)
+    return build_selector_from_settings(
+        selector_settings,
+        market_data=OfflineMarketDataProvider(store),
+        profile_name=selector_profile,
+        eligible_symbols=eligible_symbols,
+        universe_csv_path=str(store.universe_path),
+    )
 
 
 def _resolve_preselection_output_path(args, output_path: Path) -> Path:
@@ -565,8 +608,13 @@ def _sync_weekly_bars(
 
     success_count, failures = _sync_bars_process(args, store, symbols, target_trade_date)
     if failures:
+        suspended_failures = [(symbol, error) for symbol, error in failures if _is_suspended_failure(error)]
         timeout_failures = [(symbol, error) for symbol, error in failures if "timed out" in error]
-        retry_symbols = [symbol for symbol, error in failures if "timed out" not in error]
+        retry_symbols = [
+            symbol
+            for symbol, error in failures
+            if "timed out" not in error and not _is_suspended_failure(error)
+        ]
         retry_failures: list[tuple[str, str]] = []
         if retry_symbols:
             print(f"[bars] process stage failures={len(retry_symbols)}, retrying serial")
@@ -578,21 +626,25 @@ def _sync_weekly_bars(
                 stage="bars_serial_retry",
             )
             success_count += retry_success
-        failures = timeout_failures + retry_failures
+        failures = timeout_failures + suspended_failures + retry_failures
     if failures and args.final_retry_provider != "none":
-        retry_symbols = [symbol for symbol, _error in failures]
-        print(f"[bars] final provider retry={args.final_retry_provider} symbols={len(retry_symbols)}")
-        retry_success, retry_failures = _sync_bars_serial(
-            args,
-            store,
-            retry_symbols,
-            target_trade_date,
-            stage="bars_final_retry",
-            provider_name=args.final_retry_provider,
-            fallback_name="none",
-        )
-        success_count += retry_success
-        failures = retry_failures
+        suspended_failures = [(symbol, error) for symbol, error in failures if _is_suspended_failure(error)]
+        retry_symbols = [symbol for symbol, error in failures if not _is_suspended_failure(error)]
+        if retry_symbols:
+            print(f"[bars] final provider retry={args.final_retry_provider} symbols={len(retry_symbols)}")
+            retry_success, retry_failures = _sync_bars_serial(
+                args,
+                store,
+                retry_symbols,
+                target_trade_date,
+                stage="bars_final_retry",
+                provider_name=args.final_retry_provider,
+                fallback_name="none",
+            )
+            success_count += retry_success
+            failures = suspended_failures + retry_failures
+        else:
+            failures = suspended_failures
     return success_count, failures
 
 
@@ -606,9 +658,11 @@ def _sync_bars_process(
     success_count = 0
     failures: list[tuple[str, str]] = []
     worker_count = min(max(1, args.bar_workers), max(1, len(batches)))
+    effective_timeout = _effective_bar_timeout_seconds(args)
     print(
         "[bars_process] "
-        f"start symbols={len(symbols)} batches={len(batches)} workers={worker_count} batch_size={args.bar_batch_size}"
+        f"start symbols={len(symbols)} batches={len(batches)} workers={worker_count} "
+        f"batch_size={args.bar_batch_size} timeout={effective_timeout}s"
     )
     params = _bar_worker_params(args, target_trade_date)
     executor = ProcessPoolExecutor(max_workers=worker_count)
@@ -618,13 +672,13 @@ def _sync_bars_process(
     timed_out = False
     try:
         while pending:
-            done, pending = wait(pending, timeout=args.bar_timeout_seconds, return_when=FIRST_COMPLETED)
+            done, pending = wait(pending, timeout=effective_timeout, return_when=FIRST_COMPLETED)
             if not done:
                 timed_out = True
                 for future in pending:
                     batch = future_to_batch[future]
                     future.cancel()
-                    failures.extend((symbol, f"process batch timed out after {args.bar_timeout_seconds}s") for symbol in batch)
+                    failures.extend((symbol, f"process batch timed out after {effective_timeout}s") for symbol in batch)
                 print(
                     "[bars_process] "
                     f"timeout pending_batches={len(pending)}, success={success_count}, failures={len(failures)}"
@@ -640,10 +694,6 @@ def _sync_bars_process(
                     fetched = []
                     batch_failures = []
                 for symbol, bars in fetched:
-                    bar_error = _bar_target_error(bars, target_trade_date)
-                    if bar_error:
-                        failures.append((symbol, bar_error))
-                        continue
                     store.save_bars(symbol, bars)
                     success_count += 1
                 failures.extend(batch_failures)
@@ -659,6 +709,14 @@ def _sync_bars_process(
                 process.terminate()
                 process.join(timeout=1)
     return success_count, failures
+
+
+def _effective_bar_timeout_seconds(args) -> float:
+    configured = max(1.0, float(args.bar_timeout_seconds))
+    # A process batch fetches symbols serially and may sleep between symbols,
+    # so the timeout needs to exceed the batch's pacing overhead.
+    pacing_floor = max(1.0, float(args.bar_batch_size) * max(0.0, float(args.request_delay)) + 30.0)
+    return max(configured, pacing_floor)
 
 
 def _sync_bars_serial(
@@ -693,7 +751,7 @@ def _sync_bars_serial(
     for index, symbol in enumerate(symbols, start=1):
         try:
             bars = market_data.load_daily_bars(symbol, end_date=target_trade_date)
-            bar_error = _bar_target_error(bars, target_trade_date)
+            bar_error = _bar_failure_reason(market_data, symbol, bars, target_trade_date)
             if bar_error:
                 raise RuntimeError(bar_error)
             store.save_bars(symbol, bars)
@@ -726,7 +784,11 @@ def _fetch_bar_batch(symbols: list[str], params: dict) -> tuple[list[tuple[str, 
     for symbol in symbols:
         try:
             bars = market_data.load_daily_bars(symbol, end_date=target_trade_date)
-            fetched.append((symbol, bars))
+            bar_error = _bar_failure_reason(market_data, symbol, bars, target_trade_date)
+            if bar_error:
+                failures.append((symbol, bar_error))
+            else:
+                fetched.append((symbol, bars))
         except Exception as exc:
             failures.append((symbol, str(exc)))
         if params["request_delay"]:
@@ -741,6 +803,31 @@ def _bar_target_error(bars: list[Bar], target_trade_date: date) -> str:
     if latest < target_trade_date:
         return f"latest bar {latest.isoformat()} before target {target_trade_date.isoformat()}"
     return ""
+
+
+def _bar_failure_reason(market_data, symbol: str, bars: list[Bar], target_trade_date: date) -> str:
+    bar_error = _bar_target_error(bars, target_trade_date)
+    if not bar_error:
+        return ""
+    suspended_reason = _suspended_reason(market_data, symbol, target_trade_date)
+    if suspended_reason:
+        return f"suspended: {suspended_reason}"
+    return bar_error
+
+
+def _suspended_reason(market_data, symbol: str, target_trade_date: date) -> str | None:
+    provider = getattr(market_data, "primary", market_data)
+    detector = getattr(provider, "suspended_reason", None)
+    if not callable(detector):
+        return None
+    try:
+        return detector(symbol, target_trade_date)
+    except Exception:
+        return None
+
+
+def _is_suspended_failure(error: str) -> bool:
+    return error.startswith("suspended:")
 
 
 def _bar_worker_params(args, target_trade_date: date) -> dict:
@@ -772,8 +859,7 @@ def _is_beijing(row: dict[str, str]) -> bool:
 
 
 def _market_cap(row: dict[str, str]) -> float:
-    raw = row.get("market_cap") or row.get("total_market_cap") or "0"
-    return float(str(raw).replace(",", ""))
+    return market_cap_value(row)
 
 
 if __name__ == "__main__":

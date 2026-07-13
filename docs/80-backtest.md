@@ -28,7 +28,7 @@ python -m backtest.cli --symbols-csv data/candidates.csv --start-date 2025-01-01
 `selector_strategy_backtest.py` 会在历史时间轴上模拟以下过程。
 
 1. 以周为单位切换选股快照。
-2. 每个新周开始时，用上一个交易日的数据跑 `RuleBasedStockSelector`。
+2. 每个新周开始时，用上一个交易日的数据跑配置指定的 selector profile。
 3. 只在“当周入选股票 + 当前持仓股票”上继续跑海龟交易规则。
 4. 记录每周选股快照和最终交易结果。
 

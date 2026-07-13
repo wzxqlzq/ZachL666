@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from interfaces import StockSelector
+from market_cap import market_cap_value
 from models import Bar, Position, StockCandidate
 from position_sizing import AtrPositionSizer
-from stock_selector import RuleBasedStockSelector
+from selector_factory import build_selector_from_settings
 from turtle_rules import evaluate_turtle_signal
 
 from backtest.engine import build_period_returns, build_summary
@@ -379,13 +381,19 @@ def write_selection_snapshots(path: str | Path, snapshots: list[SelectionSnapsho
 
 def build_selector_for_bars(
     *,
-    universe_csv_path: str | Path,
+    selector_settings: dict[str, object],
     bars_by_symbol: dict[str, list[Bar]],
-) -> RuleBasedStockSelector:
-    return RuleBasedStockSelector(
-        universe_csv_path=str(universe_csv_path),
+    profile_name: str | None = None,
+    universe_csv_path: str | Path | None = None,
+    csv_path: str | Path | None = None,
+) -> StockSelector:
+    return build_selector_from_settings(
+        selector_settings,
         market_data=HistoricalBarMarketData(bars_by_symbol),
+        profile_name=profile_name,
         eligible_symbols=set(bars_by_symbol),
+        universe_csv_path=str(universe_csv_path) if universe_csv_path else None,
+        csv_path=str(csv_path) if csv_path else None,
     )
 
 
@@ -472,5 +480,4 @@ def _is_excluded(row: dict[str, str]) -> bool:
 
 
 def _market_cap(row: dict[str, str]) -> float:
-    raw = row.get("market_cap") or row.get("total_market_cap") or "0"
-    return float(raw.replace(",", ""))
+    return market_cap_value(row)

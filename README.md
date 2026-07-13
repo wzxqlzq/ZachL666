@@ -41,8 +41,11 @@ Each module should depend on these contracts instead of another module's concret
 
 ## Current Implementations
 
-- `CsvStockSelector`: reads the candidate pool from `data/candidates.csv`.
-- `RuleBasedStockSelector`: applies the A-share universe rules from `data/stock_universe.csv`.
+- Selector profiles are built through a shared factory. The built-in selector types are `csv`
+  and `rule_based`.
+- `CsvStockSelector`: reads the candidate pool from a CSV file.
+- `RuleBasedStockSelector`: applies the A-share universe rules from a universe CSV plus market
+  data.
 - `CsvMarketDataProvider`: reads daily bars from `data/sample_daily.csv` and can return a mock quote.
 - `AkshareMarketDataProvider`: reads A-share daily bars and spot quotes from AKShare.
 - `TurtleStrategyEngine`: buys immediately on a break above the previous 55-day high and sells
@@ -188,7 +191,7 @@ Weekly Sunday update:
 Or run the Python entry directly:
 
 ```powershell
-uv run python run_weekly_update.py --provider akshare --fallback eastmoney --akshare-history-source sina --lookback-days 14 --workers 1 --request-delay 0.5 --max-retries 2 --market-cap-provider eastmoney --market-cap-fallback tencent --market-cap-page-size 100
+uv run python run_weekly_update.py --provider akshare --fallback eastmoney --akshare-history-source auto --lookback-days 14 --workers 1 --request-delay 0.5 --max-retries 2 --market-cap-provider eastmoney --market-cap-fallback tencent --market-cap-page-size 100
 ```
 
 The weekly update reuses the existing offline universe, merges the latest daily bars by trade date,
@@ -312,8 +315,8 @@ only a fallback when explicitly configured.
 
 ## Next Integration Points
 
-- Feed `RuleBasedStockSelector` with a real stock universe file containing `symbol`, `name`,
-  `exchange`, `market_cap`, and `status`.
+- Feed the active `rule_based` selector profile with a real stock universe file containing
+  `symbol`, `name`, `exchange`, `market_cap`, and `status`.
 - Feed daily bars with `amount` when available. If `amount` is missing, the selector falls back
   to `close * volume`, which is only a rough substitute for turnover.
 - Add a local cache if AKShare rate limits or network instability becomes an issue.
@@ -332,8 +335,6 @@ The implemented selector matches these rules:
 - 20-day ATR / close is between 3% and 7%
 - non-ST
 - non-Beijing Stock Exchange
-- 20-day lowest low > MA120
-- 10-day lowest low > MA50
 - close < previous 55-day highest high
 - not already in an active turtle trend: a close above the previous 55-day high starts a trend,
   and a later close below the previous 20-day low ends it

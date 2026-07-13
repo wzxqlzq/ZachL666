@@ -93,7 +93,7 @@ def main() -> None:
         "--akshare-history-source",
         choices=["auto", "eastmoney", "sina"],
         default="auto",
-        help="AKShare daily-bar source; auto tries stock_zh_a_hist then stock_zh_a_daily",
+        help="AKShare daily-bar source; auto tries sina first, then eastmoney",
     )
     parser.add_argument("--provider", choices=["akshare", "eastmoney"], default="akshare")
     parser.add_argument("--fallback", choices=["none", "akshare", "eastmoney"], default="eastmoney")

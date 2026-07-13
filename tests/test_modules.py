@@ -27,11 +27,14 @@ from portfolio import PortfolioRepository
 from position_sizing import AtrPositionSizer
 from runner import Runner
 from run_weekly_update import (
+    _effective_bar_timeout_seconds,
     _offline_bar_validation_issues,
     _resolve_expected_trade_dates,
+    _sync_weekly_bars,
     run_weekly_update,
 )
-from service import ScheduledService, TradingSession, WeeklySelectionJob
+from selector_factory import SelectorConfigError, build_inline_selector_settings, build_selector_from_settings
+from service import ScheduledService, TradingSession, WeeklySelectionJob, build_weekly_update_args
 from signal_store import SignalStore
 from stock_selector import CsvStockSelector, RuleBasedStockSelector
 from strategy import TurtleStrategyEngine
@@ -258,6 +261,71 @@ class FakeAkshareHistFailDailyOkClient(FakeAkshareClient):
                 }
             ]
         )
+
+
+class FakeAkshareDailyTimeoutClient(FakeAkshareClient):
+    def stock_zh_a_hist(self, symbol, period, start_date, end_date, adjust, timeout=None):
+        raise RuntimeError("hist unavailable")
+
+    def stock_zh_a_daily(self, symbol, start_date, end_date, adjust):
+        import requests
+
+        requests.get("https://unit.test/akshare-daily")
+        return FakeFrame(
+            [
+                {
+                    "date": "2026-01-02",
+                    "open": 9.0,
+                    "high": 10.0,
+                    "low": 8.0,
+                    "close": 9.5,
+                    "volume": 100,
+                    "amount": 950000,
+                }
+            ]
+        )
+
+
+class FakeAkshareCdrClient(FakeAkshareClient):
+    def __init__(self):
+        self.calls = []
+
+    def stock_zh_a_daily(self, symbol, start_date, end_date, adjust):
+        self.calls.append(("daily", symbol, start_date, end_date, adjust))
+        raise RuntimeError("ordinary daily should not be used for CDR")
+
+    def stock_zh_a_cdr_daily(self, symbol, start_date, end_date):
+        self.calls.append(("cdr", symbol, start_date, end_date))
+        return FakeFrame(
+            [
+                {
+                    "date": "2026-07-02",
+                    "open": 38.99,
+                    "high": 39.39,
+                    "low": 38.12,
+                    "close": 38.50,
+                    "volume": 15548912,
+                    "amount": 603556077,
+                },
+                {
+                    "date": "2026-07-03",
+                    "open": 38.30,
+                    "high": 39.70,
+                    "low": 38.08,
+                    "close": 39.43,
+                    "volume": 14453309,
+                    "amount": 564644232,
+                },
+            ]
+        )
+
+
+class SuspendedMarketData:
+    def load_daily_bars(self, symbol: str, end_date: date | None = None):
+        return []
+
+    def suspended_reason(self, symbol: str, target_trade_date: date) -> str | None:
+        return f"sina realtime shows no trading on {target_trade_date.isoformat()}"
 
 
 class FakeAkshareQuoteFallbackClient(FakeAkshareClient):
@@ -547,6 +615,25 @@ class PartialMarketCapProvider:
         ]
 
 
+class HyphenMarketCapProvider:
+    page_size = 2
+
+    def load_universe(self):
+        return []
+
+    def load_market_caps(self, symbols):
+        return [
+            {
+                "symbol": symbol,
+                "name": "",
+                "exchange": symbol.split(".")[-1],
+                "market_cap": "-",
+                "status": "",
+            }
+            for symbol in symbols
+        ]
+
+
 class WeeklyArgs:
     root = ""
     output = ""
@@ -560,7 +647,7 @@ class WeeklyArgs:
     provider = "eastmoney"
     fallback = "none"
     akshare_timeout = 30
-    akshare_history_source = "sina"
+    akshare_history_source = "auto"
     market_cap_provider = "tencent"
     market_cap_fallback = "none"
     market_cap_page_size = 100
@@ -570,12 +657,14 @@ class WeeklyArgs:
     update_scope = "selection"
     bar_worker_mode = "serial"
     bar_workers = 1
-    bar_batch_size = 20
+    bar_batch_size = 5
     bar_timeout_seconds = 60
     final_retry_provider = "none"
     skip_up_to_date_bars = True
     validate_offline_bars = True
     validation_window = 121
+    selector_settings = {}
+    selector_profile = None
     validation_lookback_days = 260
     skip_existing_market_cap = False
     skip_market_cap_refresh = False
@@ -818,6 +907,48 @@ class StockSelectorTests(unittest.TestCase):
 
         self.assertEqual([item.symbol for item in result], ["000001.SZ"])
 
+    def test_csv_selector_returns_selection_details(self):
+        tmp = case_dir("selector_details")
+        path = tmp / "candidates.csv"
+        path.write_text(
+            "symbol,name,reason,status\n"
+            "000001.SZ,Ping An,manual,\n",
+            encoding="utf-8",
+        )
+
+        details = CsvStockSelector(str(path)).select_with_details(date(2026, 1, 2))
+
+        self.assertEqual([item.symbol for item in details.before_trend_filter], ["000001.SZ"])
+        self.assertEqual([item.symbol for item in details.selected], ["000001.SZ"])
+        self.assertEqual(details.excluded_by_active_trend, [])
+
+    def test_build_selector_from_settings_uses_active_profile(self):
+        tmp = case_dir("selector_factory_csv")
+        path = tmp / "candidates.csv"
+        path.write_text(
+            "symbol,name,reason,status\n"
+            "000001.SZ,Ping An,manual,\n",
+            encoding="utf-8",
+        )
+        settings = build_inline_selector_settings(
+            "csv",
+            {
+                "csv_path": str(path),
+            },
+            profile_name="candidate_pool",
+        )
+
+        selector = build_selector_from_settings(settings)
+
+        self.assertIsInstance(selector, CsvStockSelector)
+        self.assertEqual([item.symbol for item in selector.select(date(2026, 1, 2))], ["000001.SZ"])
+
+    def test_build_selector_from_settings_rejects_unknown_profile(self):
+        settings = build_inline_selector_settings("csv", {"csv_path": "missing.csv"}, profile_name="candidate_pool")
+
+        with self.assertRaises(SelectorConfigError):
+            build_selector_from_settings(settings, profile_name="rule_based")
+
     def test_rule_based_selector_accepts_stock_matching_all_rules(self):
         tmp = case_dir("rule_selector_pass")
         universe = tmp / "universe.csv"
@@ -916,6 +1047,22 @@ class StockSelectorTests(unittest.TestCase):
         result = RuleBasedStockSelector(str(universe), MapMarketData(bars)).select(date(2026, 5, 1))
 
         self.assertEqual([item.symbol for item in result], ["000001.SZ"])
+
+    def test_rule_based_selector_treats_hyphen_market_cap_as_zero(self):
+        tmp = case_dir("rule_selector_hyphen_market_cap")
+        universe = tmp / "universe.csv"
+        universe.write_text(
+            "symbol,name,exchange,market_cap,status\n"
+            "000001.SZ,UnknownCap,SZ,-,\n",
+            encoding="utf-8",
+        )
+
+        result = RuleBasedStockSelector(
+            str(universe),
+            MapMarketData({"000001.SZ": make_selector_bars_without_prior_breakout("000001.SZ")}),
+        ).select(date(2026, 5, 1))
+
+        self.assertEqual(result, [])
 
     def test_rule_based_selector_filters_low_amount_and_price_setup(self):
         tmp = case_dir("rule_selector_dynamic_filters")
@@ -1258,6 +1405,48 @@ class MarketDataTests(unittest.TestCase):
         self.assertEqual(bars[0].volume, 100)
         self.assertEqual(bars[0].amount, 950000)
 
+    def test_akshare_sina_daily_injects_timeout_into_requests(self):
+        client = FakeAkshareDailyTimeoutClient()
+        provider = AkshareMarketDataProvider(lookback_days=30, adjust="qfq", timeout=7, ak_client=client)
+        observed = {}
+
+        def fake_get(*args, **kwargs):
+            observed["timeout"] = kwargs.get("timeout")
+
+            class Response:
+                status_code = 200
+
+            return Response()
+
+        with patch("requests.get", side_effect=fake_get):
+            bars = provider.load_daily_bars("000001.SZ", end_date=date(2026, 1, 10))
+
+        self.assertEqual(observed["timeout"], 7)
+        self.assertEqual(bars[0].symbol, "000001.SZ")
+
+    def test_akshare_cdr_symbol_uses_dedicated_cdr_daily_endpoint(self):
+        client = FakeAkshareCdrClient()
+        provider = AkshareMarketDataProvider(lookback_days=30, adjust="qfq", history_source="sina", ak_client=client)
+
+        bars = provider.load_daily_bars("689009.SH", end_date=date(2026, 7, 3))
+
+        self.assertEqual(client.calls, [("cdr", "sh689009", "20260603", "20260703")])
+        self.assertEqual(bars[-1].symbol, "689009.SH")
+        self.assertEqual(bars[-1].trade_date, date(2026, 7, 3))
+        self.assertEqual(bars[-1].close, 39.43)
+
+    def test_akshare_suspended_reason_detects_no_trading_snapshot(self):
+        provider = AkshareMarketDataProvider(lookback_days=30, adjust="qfq", history_source="sina", ak_client=FakeAkshareClient())
+
+        class Response:
+            text = 'var hq_str_sh688072="拓荆科技,0.000,832.000,832.000,0.000,0.000,0.000,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,0,0.000,2026-07-03,16:19:54,03,";'
+
+        with patch("market_data.requests.get", return_value=Response()):
+            reason = provider.suspended_reason("688072.SH", date(2026, 7, 3))
+
+        self.assertIn("no trading", reason)
+        self.assertIn("2026-07-03", reason)
+
     def test_eastmoney_provider_maps_direct_history_and_quote(self):
         session = FakeEastmoneySession()
         provider = EastmoneyMarketDataProvider(lookback_days=30, adjust="qfq", session=session)
@@ -1387,6 +1576,30 @@ class MarketDataTests(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertEqual(row["market_cap"], "33000000000")
         self.assertEqual(row["updated_at"], "2026-05-01")
+
+    def test_offline_sync_market_caps_logs_explicit_batch_errors(self):
+        tmp = case_dir("offline_market_caps_error_logging")
+        store = OfflineDataStore(str(tmp / "offline"))
+        store.save_universe(
+            [
+                {"symbol": "000001.SZ", "name": "A", "exchange": "SZ", "market_cap": "0", "status": ""},
+                {"symbol": "000002.SZ", "name": "B", "exchange": "SZ", "market_cap": "0", "status": ""},
+            ]
+        )
+        messages = []
+        sync = OfflineDataSync(
+            store=store,
+            universe_provider=FailingMarketCapProvider(),
+            market_data_provider=CountingMarketData({}),
+            workers=1,
+            progress_callback=messages.append,
+        )
+
+        updated_count, failures = sync.sync_market_caps()
+
+        self.assertEqual(updated_count, 0)
+        self.assertEqual(len(failures), 2)
+        self.assertTrue(any(message.startswith("[market_caps_error]") for message in messages))
 
     def test_offline_store_skips_and_repairs_malformed_and_suspicious_bar_rows(self):
         tmp = case_dir("offline_bad_bars")
@@ -1617,6 +1830,56 @@ class MarketDataTests(unittest.TestCase):
             rows = list(csv.DictReader(f))
         self.assertEqual([row["symbol"] for row in rows], ["000001.SZ"])
         self.assertEqual(Path(output).read_text(encoding="utf-8-sig").splitlines()[0], "symbol,name,reason")
+
+    def test_weekly_update_uses_selector_profile_from_args(self):
+        tmp = case_dir("weekly_update_selector_profile")
+        root = tmp / "offline"
+        output = tmp / "weekly.csv"
+        preselection_output = tmp / "preselection.csv"
+        selection_csv = tmp / "selection.csv"
+        selection_csv.write_text(
+            "symbol,name,reason,status\n"
+            "000001.SZ,ProfileChoice,from_profile,\n",
+            encoding="utf-8",
+        )
+        store = OfflineDataStore(str(root))
+        store.save_universe(FakeUniverseProvider().load_universe())
+        store.save_bars("000001.SZ", make_selector_bars_without_prior_breakout("000001.SZ"))
+
+        args = WeeklyArgs()
+        args.root = str(root)
+        args.output = str(output)
+        args.preselection_output = str(preselection_output)
+        args.target_date = "2026-05-01"
+        args.failures_csv = str(tmp / "failures.csv")
+        args.skip_market_cap_refresh = True
+        args.selector_settings = build_inline_selector_settings(
+            "csv",
+            {
+                "csv_path": str(selection_csv),
+            },
+            profile_name="candidate_pool",
+        )
+        args.selector_profile = "candidate_pool"
+
+        with (
+            patch("run_weekly_update.build_market_data_provider", return_value=CountingMarketData({"000001.SZ": make_selector_bars_without_prior_breakout("000001.SZ")})),
+            patch("run_weekly_update.build_universe_provider", return_value=FakeMarketCapUniverseProvider()),
+        ):
+            run_weekly_update(args)
+
+        with output.open("r", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(
+            rows,
+            [
+                {
+                    "symbol": "000001.SZ",
+                    "name": "ProfileChoice",
+                    "reason": "from_profile",
+                }
+            ],
+        )
 
     def test_weekly_update_serial_bar_sync_does_not_sleep_between_symbols(self):
         tmp = case_dir("weekly_update_serial_no_sleep")
@@ -1947,6 +2210,34 @@ class MarketDataTests(unittest.TestCase):
         self.assertEqual(bar_failures, 0)
         self.assertEqual(market_data.calls, ["000001.SZ", "000001.SZ"])
 
+    def test_weekly_update_selection_scope_ignores_hyphen_market_cap(self):
+        tmp = case_dir("weekly_update_selection_scope_hyphen_market_cap")
+        root = tmp / "offline"
+        output = tmp / "weekly.csv"
+        store = OfflineDataStore(str(root))
+        store.save_universe(
+            [
+                {"symbol": "000001.SZ", "name": "UnknownCap", "exchange": "SZ", "market_cap": "-", "status": ""},
+            ]
+        )
+        market_data = CountingMarketData({"000001.SZ": make_selector_bars("000001.SZ")})
+
+        args = WeeklyArgs()
+        args.root = str(root)
+        args.output = str(output)
+        args.target_date = "2026-05-01"
+        args.failures_csv = str(tmp / "failures.csv")
+        args.skip_market_cap_refresh = True
+
+        with patch("run_weekly_update.build_market_data_provider", return_value=market_data):
+            bar_count, bar_failures, _market_cap_count, _market_cap_failures, _ = run_weekly_update(args)
+
+        self.assertEqual(bar_count, 0)
+        self.assertEqual(bar_failures, 0)
+        with output.open("r", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(rows, [])
+
     def test_fallback_market_data_provider_uses_fallback_on_failure(self):
         fallback = CountingMarketData({"000001.SZ": make_selector_bars("000001.SZ")})
         provider = FallbackMarketDataProvider(FailingProvider(), fallback)
@@ -2023,6 +2314,16 @@ class MarketDataTests(unittest.TestCase):
         self.assertEqual([row["symbol"] for row in rows], ["000001.SZ", "300009.SZ"])
         self.assertEqual(rows[0]["market_cap"], "33000000000")
         self.assertEqual(rows[1]["market_cap"], "12814000000")
+
+    def test_fallback_universe_provider_treats_hyphen_market_cap_as_missing(self):
+        fallback = TencentStockUniverseProvider(session=FakeTencentSession())
+        provider = FallbackStockUniverseProvider(HyphenMarketCapProvider(), fallback)
+
+        rows = provider.load_market_caps(["000001.SZ", "300009.SZ"])
+        by_symbol = {row["symbol"]: row for row in rows}
+
+        self.assertEqual(by_symbol["000001.SZ"]["market_cap"], "-")
+        self.assertEqual(by_symbol["300009.SZ"]["market_cap"], "12814000000")
 
     def test_fallback_universe_provider_uses_fallback_on_failure(self):
         fallback = FakeUniverseProvider()
@@ -2144,6 +2445,39 @@ class StrategyTests(unittest.TestCase):
 
 
 class ServiceTests(unittest.TestCase):
+    def test_build_weekly_update_args_prefers_safer_bar_defaults(self):
+        args = build_weekly_update_args({"service": {"weekly_selection": {}}}, datetime(2026, 6, 28, 0, 30))
+
+        self.assertEqual(args.akshare_history_source, "auto")
+        self.assertEqual(args.bar_batch_size, 5)
+        self.assertEqual(args.bar_timeout_seconds, 60)
+
+    def test_effective_bar_timeout_accounts_for_batch_pacing(self):
+        args = WeeklyArgs()
+        args.request_delay = 2.0
+        args.bar_batch_size = 20
+        args.bar_timeout_seconds = 15
+
+        self.assertEqual(_effective_bar_timeout_seconds(args), 70.0)
+
+    def test_sync_weekly_bars_does_not_retry_suspended_failures(self):
+        tmp = case_dir("weekly_update_skip_suspended_retry")
+        store = OfflineDataStore(str(tmp / "offline"))
+        args = WeeklyArgs()
+        args.bar_worker_mode = "process"
+        args.final_retry_provider = "eastmoney"
+
+        suspended = [("688072.SH", "suspended: sina realtime shows no trading on 2026-07-03")]
+        with (
+            patch("run_weekly_update._sync_bars_process", return_value=(0, suspended)),
+            patch("run_weekly_update._sync_bars_serial") as sync_bars_serial,
+        ):
+            success_count, failures = _sync_weekly_bars(args, store, ["688072.SH"], date(2026, 7, 3))
+
+        self.assertEqual(success_count, 0)
+        self.assertEqual(failures, suspended)
+        sync_bars_serial.assert_not_called()
+
     def test_scheduler_runs_weekly_once_and_intraday_once_per_minute(self):
         weekly_calls = []
         intraday_calls = []
@@ -2244,7 +2578,15 @@ class ConfigEnvTests(unittest.TestCase):
                 "candidate_pool_path": "data/candidates.csv",
             },
             "selector": {
-                "csv_path": "fallback_candidates.csv",
+                "active_profile": "candidate_pool",
+                "profiles": {
+                    "candidate_pool": {
+                        "type": "csv",
+                        "config": {
+                            "csv_path": "fallback_candidates.csv",
+                        },
+                    }
+                },
             },
         }
         captured = {}
@@ -2368,9 +2710,15 @@ class ConfigEnvTests(unittest.TestCase):
         quote_provider = FakeMarketData([], [Quote("000001.SZ", datetime(2026, 1, 2, 10, 0), 10.5)])
         config = {
             "selector": {
-                "provider": "rule_based",
-                "csv_path": str(candidate_path),
-                "universe_csv_path": str(tmp / "universe.csv"),
+                "active_profile": "rule_based",
+                "profiles": {
+                    "rule_based": {
+                        "type": "rule_based",
+                        "config": {
+                            "universe_csv_path": str(tmp / "universe.csv"),
+                        },
+                    }
+                },
             },
             "market_data": {
                 "provider": "akshare",

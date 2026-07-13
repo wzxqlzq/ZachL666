@@ -21,7 +21,7 @@ def run_weekly_selection(run_at: datetime, bar_worker_mode: str = "process", bar
     config = load_config()
     setup_logging(config["paths"]["log_file"])
     service_config = config.get("service", {})
-    candidate_pool_path = service_config.get("candidate_pool_path") or config["selector"]["csv_path"]
+    candidate_pool_path = service_config.get("candidate_pool_path", "data/candidates.csv")
 
     def args_factory(now: datetime):
         args = build_weekly_update_args(config, now)

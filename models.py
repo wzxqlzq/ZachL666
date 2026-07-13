@@ -33,6 +33,13 @@ class StockCandidate:
 
 
 @dataclass(frozen=True)
+class StockSelectionDetails:
+    before_trend_filter: list[StockCandidate]
+    selected: list[StockCandidate]
+    excluded_by_active_trend: list[StockCandidate]
+
+
+@dataclass(frozen=True)
 class Position:
     symbol: str
     shares: int = 0
