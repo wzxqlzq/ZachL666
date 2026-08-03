@@ -8,8 +8,9 @@
 
 - `CsvStockSelector`: 从固定 CSV 直接读取候选池，适合手工指定股票。
 - `RuleBasedStockSelector`: 从全市场股票池中按规则筛选，适合周度自动更新。
+- `MovingAverageGuardRuleBasedStockSelector`: 复用 `RuleBasedStockSelector`，并增加近期低点必须守住均线的约束。
 
-当前运行时不会直接在业务脚本里写死某个具体类，而是通过 selector profile 构建选股器。默认内置的 profile type 仍然是 `csv` 和 `rule_based`。
+当前运行时不会直接在业务脚本里写死某个具体类，而是通过 selector profile 构建选股器。默认内置的 profile type 包括 `csv`、`rule_based` 和 `rule_based_ma_guard`。
 
 ## `CsvStockSelector`
 
@@ -54,6 +55,15 @@
 - 最近 20 日平均成交额高于 `min_avg_amount_20`。
 - `ATR20 / 最新收盘价` 在 `[min_atr_ratio, max_atr_ratio]` 区间内。
 - 最新最高价低于前 55 日高点，意味着还没有重新突破。
+
+## 均线低点保护策略
+
+`rule_based_ma_guard` profile 使用 `MovingAverageGuardRuleBasedStockSelector`。它在 `RuleBasedStockSelector` 的全部条件上额外增加：
+
+- 近 20 日最低价高于 `MA120`。
+- 近 10 日最低价高于 `MA50`。
+
+这两个条件用于过滤已经回踩跌破关键均线的候选股，让候选池更偏向均线结构保持完整的标的。
 
 ## 趋势状态过滤
 

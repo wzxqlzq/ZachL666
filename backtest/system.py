@@ -58,14 +58,18 @@ class HistoricalBarMarketData:
         return bars[:index]
 
 
-def load_selection_universe(universe_csv_path: str | Path) -> list[StockCandidate]:
+def load_selection_universe(
+    universe_csv_path: str | Path,
+    *,
+    min_market_cap: float = MIN_MARKET_CAP,
+) -> list[StockCandidate]:
     rows = _load_universe_rows(universe_csv_path)
     candidates: list[StockCandidate] = []
     for row in rows:
         symbol = row.get("symbol", "")
         if not symbol or _is_excluded(row) or _is_beijing(row):
             continue
-        if _market_cap(row) <= MIN_MARKET_CAP:
+        if _market_cap(row) <= min_market_cap:
             continue
         candidates.append(
             StockCandidate(
@@ -386,6 +390,7 @@ def build_selector_for_bars(
     profile_name: str | None = None,
     universe_csv_path: str | Path | None = None,
     csv_path: str | Path | None = None,
+    market_cap_provider=None,
 ) -> StockSelector:
     return build_selector_from_settings(
         selector_settings,
@@ -394,6 +399,7 @@ def build_selector_for_bars(
         eligible_symbols=set(bars_by_symbol),
         universe_csv_path=str(universe_csv_path) if universe_csv_path else None,
         csv_path=str(csv_path) if csv_path else None,
+        market_cap_provider=market_cap_provider,
     )
 
 

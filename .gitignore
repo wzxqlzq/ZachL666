@@ -28,3 +28,14 @@ test_tmp_selector_strategy/
 
 # Offline data sync scratch files
 data/offline/sync_failures.csv
+
+# Generated backtest and research data
+backtests/full_system_current4y/
+backtests/selector_strategy_compare_current4y/
+backtests/selector_strategy_compare_smoke/
+backtests/selector_strategy_pit_10y_historical_mc/
+data/offline/historical_market_caps/
+data/offline/historical_market_caps_test/
+data/offline/historical_market_caps_ever_large_20b.txt
+data/offline/historical_market_caps_ever_large_20b_universe.csv
+data/offline_10y/

@@ -16,6 +16,16 @@
           "min_market_cap": 20000000000
         }
       },
+      "rule_based_ma_guard": {
+        "type": "rule_based_ma_guard",
+        "config": {
+          "universe_csv_path": "data/stock_universe.csv",
+          "min_avg_amount_20": 500000000,
+          "min_atr_ratio": 0.03,
+          "max_atr_ratio": 0.07,
+          "min_market_cap": 20000000000
+        }
+      },
       "candidate_pool": {
         "type": "csv",
         "config": {

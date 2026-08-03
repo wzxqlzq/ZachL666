@@ -135,6 +135,7 @@ def _load_backtest_universe(
     profile_name: str | None,
     as_of: date,
     universe_csv_override: str | None,
+    prefilter_market_cap: bool = True,
 ) -> tuple[str, list, str | None, str | None]:
     resolved_profile_name, definition = resolve_selector_profile(selector_settings, profile_name=profile_name)
     selector_type = str(definition.get("type") or "").strip()
@@ -143,9 +144,15 @@ def _load_backtest_universe(
         raise ValueError(f"selector profile {resolved_profile_name!r} config must be an object")
     profile_config = dict(raw_config)
 
-    if selector_type == "rule_based":
+    if selector_type in {"rule_based", "rule_based_ma_guard"}:
         universe_csv_path = universe_csv_override or str(profile_config.get("universe_csv_path") or "data/offline/stock_universe.csv")
-        return resolved_profile_name, load_selection_universe(universe_csv_path), universe_csv_path, None
+        min_market_cap = float(profile_config.get("min_market_cap", 20_000_000_000)) if prefilter_market_cap else -1.0
+        return (
+            resolved_profile_name,
+            load_selection_universe(universe_csv_path, min_market_cap=min_market_cap),
+            universe_csv_path,
+            None,
+        )
 
     if selector_type == "csv":
         csv_path = str(profile_config.get("csv_path") or "").strip()

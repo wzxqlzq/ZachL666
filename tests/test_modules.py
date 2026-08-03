@@ -36,7 +36,7 @@ from run_weekly_update import (
 from selector_factory import SelectorConfigError, build_inline_selector_settings, build_selector_from_settings
 from service import ScheduledService, TradingSession, WeeklySelectionJob, build_weekly_update_args
 from signal_store import SignalStore
-from stock_selector import CsvStockSelector, RuleBasedStockSelector
+from stock_selector import CsvStockSelector, MovingAverageGuardRuleBasedStockSelector, RuleBasedStockSelector
 from strategy import TurtleStrategyEngine
 from trade_gateway import AlertTradeGateway
 from universe_provider import (
@@ -949,6 +949,27 @@ class StockSelectorTests(unittest.TestCase):
         with self.assertRaises(SelectorConfigError):
             build_selector_from_settings(settings, profile_name="rule_based")
 
+    def test_build_selector_from_settings_supports_rule_based_ma_guard_profile(self):
+        tmp = case_dir("selector_factory_rule_based_ma_guard")
+        universe = tmp / "universe.csv"
+        universe.write_text(
+            "symbol,name,exchange,market_cap,status\n"
+            "000001.SZ,Normal,SZ,30000000000,\n",
+            encoding="utf-8",
+        )
+        settings = build_inline_selector_settings(
+            "rule_based_ma_guard",
+            {"universe_csv_path": str(universe)},
+            profile_name="rule_based_ma_guard",
+        )
+
+        selector = build_selector_from_settings(
+            settings,
+            market_data=MapMarketData({"000001.SZ": make_selector_bars_without_prior_breakout()}),
+        )
+
+        self.assertIsInstance(selector, MovingAverageGuardRuleBasedStockSelector)
+
     def test_rule_based_selector_accepts_stock_matching_all_rules(self):
         tmp = case_dir("rule_selector_pass")
         universe = tmp / "universe.csv"
@@ -966,6 +987,57 @@ class StockSelectorTests(unittest.TestCase):
         result = selector.select(date(2026, 5, 1))
 
         self.assertEqual([item.symbol for item in result], ["000001.SZ"])
+
+    def test_rule_based_ma_guard_selector_requires_recent_lows_above_moving_averages(self):
+        tmp = case_dir("rule_selector_ma_guard")
+        universe = tmp / "universe.csv"
+        universe.write_text(
+            "symbol,name,exchange,market_cap,status\n"
+            "000001.SZ,Pass,SZ,30000000000,\n"
+            "000002.SZ,Low20BreaksMa120,SZ,30000000000,\n"
+            "000003.SZ,Low10BreaksMa50,SZ,30000000000,\n",
+            encoding="utf-8",
+        )
+        low20_breaks_ma120 = make_selector_bars_without_prior_breakout("000002.SZ")
+        low20_target = low20_breaks_ma120[-15]
+        low20_breaks_ma120[-15] = Bar(
+            symbol=low20_target.symbol,
+            trade_date=low20_target.trade_date,
+            open=low20_target.open,
+            high=low20_target.high,
+            low=10.8,
+            close=low20_target.close,
+            volume=low20_target.volume,
+            amount=low20_target.amount,
+        )
+        low10_breaks_ma50 = make_selector_bars_without_prior_breakout("000003.SZ")
+        low10_target = low10_breaks_ma50[-5]
+        low10_breaks_ma50[-5] = Bar(
+            symbol=low10_target.symbol,
+            trade_date=low10_target.trade_date,
+            open=low10_target.open,
+            high=low10_target.high,
+            low=12.1,
+            close=low10_target.close,
+            volume=low10_target.volume,
+            amount=low10_target.amount,
+        )
+        selector = MovingAverageGuardRuleBasedStockSelector(
+            str(universe),
+            MapMarketData(
+                {
+                    "000001.SZ": make_selector_bars_without_prior_breakout("000001.SZ"),
+                    "000002.SZ": low20_breaks_ma120,
+                    "000003.SZ": low10_breaks_ma50,
+                }
+            ),
+        )
+
+        details = selector.select_with_details(date(2026, 5, 1))
+
+        self.assertEqual([item.symbol for item in details.before_trend_filter], ["000001.SZ"])
+        self.assertEqual([item.symbol for item in details.selected], ["000001.SZ"])
+        self.assertEqual(details.selected[0].reason, "rule_based_ma_guard_turtle_universe")
 
     def test_rule_based_selector_accepts_120_bars_when_ma120_available(self):
         tmp = case_dir("rule_selector_120_bars")

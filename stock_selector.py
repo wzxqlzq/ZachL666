@@ -53,6 +53,8 @@ class CsvStockSelector:
 
 
 class RuleBasedStockSelector:
+    candidate_reason = "rule_based_turtle_universe"
+
     def __init__(
         self,
         universe_csv_path: str,
@@ -62,6 +64,7 @@ class RuleBasedStockSelector:
         max_atr_ratio: float = 0.07,
         min_market_cap: float = 20_000_000_000,
         eligible_symbols: set[str] | None = None,
+        market_cap_provider=None,
     ):
         self.universe_csv_path = Path(universe_csv_path)
         self.market_data = market_data
@@ -70,6 +73,7 @@ class RuleBasedStockSelector:
         self.max_atr_ratio = max_atr_ratio
         self.min_market_cap = min_market_cap
         self.eligible_symbols = eligible_symbols
+        self.market_cap_provider = market_cap_provider
 
     def select(self, as_of: date) -> list[StockCandidate]:
         return self.select_with_details(as_of).selected
@@ -86,7 +90,7 @@ class RuleBasedStockSelector:
                 continue
             if self._is_beijing(stock):
                 continue
-            if self._market_cap(stock) <= self.min_market_cap:
+            if self._market_cap(stock, as_of) <= self.min_market_cap:
                 continue
 
             bars = self.market_data.load_daily_bars(symbol, end_date=as_of)
@@ -96,7 +100,7 @@ class RuleBasedStockSelector:
             candidate = StockCandidate(
                 symbol=symbol,
                 name=stock.get("name", ""),
-                reason="rule_based_turtle_universe",
+                reason=self.candidate_reason,
             )
             before_trend_filter.append(candidate)
             if self._is_waiting_for_next_breakout(bars):
@@ -137,7 +141,9 @@ class RuleBasedStockSelector:
             return True
         return status in {"suspended", "delisted", "exclude"}
 
-    def _market_cap(self, row: dict[str, str]) -> float:
+    def _market_cap(self, row: dict[str, str], as_of: date | None = None) -> float:
+        if self.market_cap_provider is not None and as_of is not None:
+            return self.market_cap_provider.market_cap(row.get("symbol", ""), as_of)
         return market_cap_value(row)
 
     def _passes_price_and_volume_rules(self, bars: list[Bar]) -> bool:
@@ -194,3 +200,18 @@ class RuleBasedStockSelector:
                 )
             )
         return sum(true_ranges[-20:]) / 20
+
+
+class MovingAverageGuardRuleBasedStockSelector(RuleBasedStockSelector):
+    candidate_reason = "rule_based_ma_guard_turtle_universe"
+
+    def _passes_simple_price_and_volume_rules(self, bars: list[Bar]) -> bool:
+        if not super()._passes_simple_price_and_volume_rules(bars):
+            return False
+
+        closes = [bar.close for bar in bars]
+        ma50 = sum(closes[-50:]) / 50
+        ma120 = sum(closes[-120:]) / 120
+        low20 = min(bar.low for bar in bars[-20:])
+        low10 = min(bar.low for bar in bars[-10:])
+        return low20 > ma120 and low10 > ma50

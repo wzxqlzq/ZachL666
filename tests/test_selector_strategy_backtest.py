@@ -128,6 +128,20 @@ class SelectorStrategyBacktestTests(unittest.TestCase):
 
         self.assertEqual([candidate.symbol for candidate in candidates], ["000002.SZ"])
 
+    def test_load_selection_universe_uses_configured_market_cap_threshold(self):
+        tmp = case_dir("selector_strategy_market_cap_threshold")
+        universe = tmp / "universe.csv"
+        universe.write_text(
+            "symbol,name,exchange,market_cap,status\n"
+            "000001.SZ,SmallEnough,SZ,15000000000,\n"
+            "000002.SZ,LargeEnough,SZ,30000000000,\n",
+            encoding="utf-8",
+        )
+
+        candidates = load_selection_universe(universe, min_market_cap=10_000_000_000)
+
+        self.assertEqual([candidate.symbol for candidate in candidates], ["000001.SZ", "000002.SZ"])
+
 
 if __name__ == "__main__":
     unittest.main()

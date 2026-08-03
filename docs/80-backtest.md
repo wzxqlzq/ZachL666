@@ -34,6 +34,30 @@ python -m backtest.cli --symbols-csv data/candidates.csv --start-date 2025-01-01
 
 这个模式更接近实盘，因为它同时考虑了“当时能看到哪些股票”和“当时是否满足交易条件”。
 
+常用命令：
+
+```bash
+python selector_strategy_backtest.py --selector-profile rule_based --universe-csv data/offline/stock_universe.csv --start-date 2022-07-11 --end-date 2026-07-10
+```
+
+## 多选股策略对比回测
+
+`selector_strategy_compare.py` 会通过 selector 适配层批量构建多个 selector profile，并逐个运行同一套交易策略回测，最后输出一张 `comparison.csv`。
+
+默认会对 `selector.profiles` 下的所有 profile 做对比：
+
+```bash
+python selector_strategy_compare.py --universe-csv data/offline/stock_universe.csv --start-date 2022-07-11 --end-date 2026-07-10
+```
+
+也可以只指定部分 profile：
+
+```bash
+python selector_strategy_compare.py --selector-profiles rule_based candidate_pool --universe-csv data/offline/stock_universe.csv --start-date 2022-07-11 --end-date 2026-07-10
+```
+
+每个 profile 都会生成独立的完整回测文件，顶层目录额外生成 `comparison.csv`，包含收益、回撤、胜率、交易数、周选股数量等核心指标。
+
 ## 撮合口径
 
 两套回测都使用相同的交易时序。
