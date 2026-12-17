@@ -271,6 +271,16 @@ def render(
         年化和夏普按 252 个交易日、无风险利率为零计算，最大回撤按小时权益计算。胜率、盈亏比和持仓天数只统计平仓交易。
         不含实际券商税费明细或人工执行延迟，历史模拟不代表未来表现。</p></section>""")
     parts.extend(market_section(r, h, s) for r, h, s in results)
+    parts.append(quality_section(quality))
+    parts.append("""</main><script>document.querySelectorAll("details").forEach(d=>{
+        d.addEventListener("toggle",()=>{if(d.open)d.querySelectorAll(".js-plotly-plot").forEach(p=>Plotly.Plots.resize(p))})
+        })</script></body></html>""")
+    (directory / "report.html").write_text("".join(parts), encoding="utf-8")
+
+
+def quality_section(quality: list[dict]) -> str:
+    parts: list[str] = []
+    warnings = [q for q in quality if q["status"] != "OK"]
     parts.append(
         '<section id="quality"><h2>数据质量</h2><p>日线含预热期。明细时间为当地 K 线起始时间。</p>'
     )
@@ -296,7 +306,4 @@ def render(
         parts.append(
             f'<p class="hint warn">{fmt(q["symbol"])} · {fmt(q["interval"])}　{fmt(q["notes"])} {fmt(q["missing"])}</p>'
         )
-    parts.append("""</section></main><script>document.querySelectorAll("details").forEach(d=>{
-        d.addEventListener("toggle",()=>{if(d.open)d.querySelectorAll(".js-plotly-plot").forEach(p=>Plotly.Plots.resize(p))})
-        })</script></body></html>""")
-    (directory / "report.html").write_text("".join(parts), encoding="utf-8")
+    return "".join(parts) + "</section>"

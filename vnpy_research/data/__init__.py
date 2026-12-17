@@ -167,7 +167,7 @@ def prepare(
     refresh: bool = False,
 ) -> History:
     rules = portfolio.rules
-    warmup = max(120, config.strategy.history)
+    warmup = config.warmup
     calendar = rules.sessions(
         config.start - timedelta(days=warmup * 2 + 30), config.end
     )

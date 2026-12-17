@@ -1,6 +1,6 @@
-# 三市场海龟回测
+# 三市场策略回测与组合对比
 
-一个进程依次运行三个独立组合。每个市场内部按时间同步回放全部自选股票，共用一笔本币现金。不会启动 vn.py 的 MainEngine、读写提醒账户或发送邮件。
+每种选股与交易配对在每个市场独立建账。同一账户内按时间同步回放全部标的，共用一笔本币现金。不会启动 vn.py 的 MainEngine、读写提醒账户或发送邮件。
 
 ## 运行
 
@@ -8,19 +8,60 @@
 
 ```bash
 python -m pip install -e '.[research]'
-vnpy-research run --config examples/turtle_global.json
+vnpy-research run --config examples/strategy_matrix.json
 ```
 
 也可用 `python -m vnpy_research` 代替 `vnpy-research`。只下载并检查用 `download`，仅读取本地缓存用 `backtest`：
 
 ```bash
-vnpy-research download --config examples/turtle_global.json
-vnpy-research backtest --config examples/turtle_global.json
+vnpy-research download --config examples/strategy_matrix.json
+vnpy-research backtest --config examples/strategy_matrix.json
 ```
 
-打开终端打印目录中的 `report.html`。图表内嵌在文件中，断网也可打开，系统需要中文字体。点击市场卡片跳转，展开个股可以查看买卖点。
+打开终端打印目录中的 `report.html`。图表内嵌在文件中，断网也可打开，系统需要中文字体。报告内的 CSV 下载链接依赖相邻目录，分享时请保留目录结构。单策略模式仍可使用 `vnpy-research run --config examples/turtle_global.json`。
 
 默认目录为 `research_data/<市场>/<代码>/<1d或1h>/<年份>.parquet` 和 `results/<name>/<运行ID>/`，可用 `--data-dir`、`--output-dir` 修改。数据按 UTC 秒存储，回放按当地时区。首次下载使用新浪财经（A 股小时线）和 Yahoo Finance（三地日线、港美股小时线），后续只补缺口，`--refresh` 显式请求全段并覆盖有效记录。免费源可能限流、限制历史跨度或修订行情，请遵守各数据源使用条件。不同数据集建议用不同缓存目录，不要同时写同一目录。
+
+## 组合实验
+
+[strategy_matrix.json](../examples/strategy_matrix.json) 定义三个市场、三种选股和两种交易策略。每个市场只准备一次行情，按本次所有配对需要的最长窗口预热。每个选股方案只生成一次候选快照，配对的各交易策略共享相同快照，不共享持仓、资金、挂单或信号去重状态。
+
+- `selectors` 和 `strategies` 是以方案 ID 为键的对象。ID 以小写字母开头，可用小写字母、数字、短横线及单个下划线，最长 48 字符，不能以下划线结尾。相同算法可以用不同 ID 定义多组参数。
+- 默认跑全部配对。如下是替换示例配置对应字段的片段，保留 `markets` 等其余字段。只指定三组配对，三个市场共九次回测。删除 `pairs` 则自动跑全部配对。不要混用旧版单数 `strategy`。
+
+```json
+{
+  "selectors": {
+    "all": {"name": "fixed"},
+    "mom20": {"name": "momentum", "frequency": "weekly", "lookback": 20, "top_n": 2}
+  },
+  "strategies": {
+    "turtle": {"name": "turtle", "risk_per_trade": 0.01},
+    "ma10_30": {"name": "dual_ma", "fast": 10, "slow": 30}
+  },
+  "pairs": [["all", "turtle"], ["mom20", "turtle"], ["all", "ma10_30"]]
+}
+```
+
+### 选股与交易口径
+
+| 类型 | name | 规则 |
+|---|---|---|
+| 选股 | fixed | 保留配置的全部股票。 |
+| 选股 | momentum | 按最近收盘价除以 `lookback` 个交易日前的收盘价减一，降序取前 `top_n` 名；同分按代码升序。默认 20 日、2 名，允许负收益。 |
+| 选股 | trend | 最近收盘价严格高于快均线，快均线严格高于慢均线，默认 50/120 日。 |
+| 交易 | turtle | 小时收盘严格突破前 55 日高点买入，严格跌破前 20 日低点退出。 |
+| 交易 | dual_ma | 此前已完成日线的快均线高于慢均线且小时收盘高于快均线时买入；快均线低于慢均线退出。默认 10/30 日，判断均线状态，不要求当日首次交叉。 |
+
+选股仅在配置的 `symbols` 中进行，没有历史全市场成分、市值或 ST 数据。动态选股在区间首个交易日开盘前初始化，随后按 `frequency` 每交易日（默认 `daily`）或每个自然周首个交易日（`weekly`）更新。只看截至上一交易日的日线，缺少上一交易日行情的股票不参加当次动态筛选。落选取消待成交买单；已有持仓继续估值并按原策略退出，不因落选强制清仓。
+
+两种交易策略都在各自配置里设置 `atr_window`、`risk_per_trade` 和 `stop_atr_multiple`，默认使用 ATR20、1% 单笔风险和 2 ATR 固定止损。止损也只在小时收盘判定。配置不同风险参数时，“交易差”会包含仓位差异。
+
+### 读懂对比
+
+- 总览中点击任一市场的数值，可切到该组合；筛选同一选股或同一交易策略，查看净值曲线和排名。无成交与亏盈相抵的零收益可通过成交次数区分。
+- `comparison.csv` 每行是一组配对在一个市场的结果。首个配对定义两条对照轴。例如首组为 `all × turtle`，则 `mom20 × ma10_30` 的选股差是相对 `all × ma10_30` 的变化，交易差是相对 `mom20 × turtle` 的变化。缺少对应配对时留空，收益与回撤差用百分点表示，夏普差用绝对值之差表示。两项是独立对照，不能直接相加。
+- `<市场>/selections_<选股ID>.csv` 保存选股依据日期、实际生效日、候选数和代码。各组合的交易文件在 `<市场>/<选股ID>__<交易ID>/`。复跑请保留行情和结果目录中的配置快照。
 
 ## 修改示例
 

@@ -6,11 +6,13 @@ from pathlib import Path
 import sys
 
 from .analytics import summarize
+from .batch import Run, compare, run_market
 from .config import Config, load_config
 from .data import prepare
 from .engine import replay
 from .reporting import export_market, write_csv, write_json
 from .reporting.html import render
+from .reporting.matrix import render_matrix
 
 
 def execute(
@@ -27,6 +29,7 @@ def execute(
     directory.mkdir(parents=True)
     write_json(directory / "config.json", config.raw)
     results = []
+    runs: list[Run] = []
     quality = []
     for market in config.markets:
         code = market.rules.code
@@ -64,6 +67,9 @@ def execute(
                 )
         if history.blocked or command == "download":
             continue
+        if config.batch:
+            runs.extend(run_market(directory, config, market, history))
+            continue
         result = replay(market, config.strategy, history)
         summary = summarize(result)
         export_market(directory / code, result, summary)
@@ -72,7 +78,12 @@ def execute(
             f"{code} · 收益 {summary['return_pct']:+.2f}% · 最大回撤 {summary['max_drawdown_pct']:.2f}% · 成交 {summary['fills']}"
         )
     write_csv(directory / "data_quality.csv", quality)
-    if command != "download":
+    if config.batch and command != "download":
+        comparison = compare(runs, config)
+        if comparison:
+            write_csv(directory / "comparison.csv", comparison)
+        render_matrix(directory, config, runs, comparison, quality)
+    elif command != "download":
         if results:
             write_csv(directory / "comparison.csv", [s for _, _, s in results])
         render(directory, config, results, quality)
@@ -81,7 +92,7 @@ def execute(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        prog="vnpy-research", description="三市场海龟策略研究"
+        prog="vnpy-research", description="三市场单策略与组合批量回测"
     )
     parser.add_argument("command", choices=("download", "backtest", "run"))
     parser.add_argument("--config", required=True, type=Path)

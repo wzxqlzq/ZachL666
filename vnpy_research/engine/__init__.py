@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from datetime import date
 
 from vnpy.trader.object import BarData
-from ..config import PortfolioConfig, TurtleSettings
+from ..config import PortfolioConfig, TradingSettings
 from ..data import History
 from ..execution import Order, Simulator
 from ..portfolio import Account
-from ..selectors import FixedPool
-from ..strategies import Context, Signal, Strategy, Turtle
+from ..selectors import Selection
+from ..strategies import Context, Signal, Strategy, make_strategy
 
 
 @dataclass
@@ -22,28 +22,34 @@ class Result:
 
 def replay(
     config: PortfolioConfig,
-    settings: TurtleSettings,
+    settings: TradingSettings,
     history: History,
     strategy: Strategy | None = None,
+    schedule: dict[date, Selection] | None = None,
 ) -> Result:
     if history.blocked:
         raise ValueError("Insufficient data for this market")
     account = Account(config.initial_cash)
     broker = Simulator(config, account)
-    model = strategy or Turtle(settings)
-    pool = FixedPool(config.lots)
+    model = strategy or make_strategy(settings)
+    universe = sorted(config.lots)
+    candidates = set(universe) if schedule is None else set()
     signals: list[Signal] = []
     emitted: set[tuple[date, str, str]] = set()
     first_session = min(history.sessions)
     completed: dict[str, list[BarData]] = {
         s: [b for d, b in sorted(history.daily[s].items()) if d < first_session]
-        for s in pool.symbols
+        for s in universe
     }
 
     for day, slots in sorted(history.sessions.items()):
-        symbols = pool.select(day)
+        if schedule is not None and day in schedule:
+            candidates = set(schedule[day].symbols)
+            broker.cancel_unselected(candidates, slots[0].start)
         account.pay_dividends(day, history.dividends)
         for slot in slots:
+            # Removal only disables new entries. Exits and valuations must continue.
+            symbols = sorted(candidates | account.positions.keys())
             bars = {
                 s: history.hourly[s][slot.start]
                 for s in symbols
@@ -57,6 +63,9 @@ def replay(
                 if s in broker.pending:
                     continue
                 pos = account.positions.get(s)
+                if not pos and s not in candidates:
+                    # This symbol may have just exited at this slot's open.
+                    continue
                 context = Context(
                     bar,
                     slot.end,
@@ -72,7 +81,7 @@ def replay(
                     emitted.add((day, s, signal.side))
                     broker.submit(signal)
         # Even the final intraday observation of a session uses yesterday's channel.
-        for s in symbols:
+        for s in universe:
             if day in history.daily[s]:
                 completed[s].append(history.daily[s][day])
 

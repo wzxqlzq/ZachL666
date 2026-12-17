@@ -103,6 +103,12 @@ class Simulator:
             order.commission = fee
             order.filled = quantity
 
+    def cancel_unselected(self, candidates: set[str], stamp: datetime) -> None:
+        for symbol, (signal, order) in list(self.pending.items()):
+            if signal.side == "BUY" and symbol not in candidates:
+                order.status, order.reason, order.time = "CANCELLED", "left_pool", stamp
+                del self.pending[symbol]
+
     def finish(self) -> None:
         for _, order in self.pending.values():
             order.status, order.reason = "EXPIRED", "end_of_backtest"

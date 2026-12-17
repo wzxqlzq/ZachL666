@@ -7,7 +7,7 @@ from math import floor
 from typing import Protocol
 
 from vnpy.trader.object import BarData
-from ..config import TurtleSettings
+from ..config import DualMASettings, TradingSettings, TurtleSettings
 
 
 @dataclass(frozen=True)
@@ -40,9 +40,15 @@ class Strategy(Protocol):
     def on_bar(self, context: Context) -> Signal | None: ...
 
 
-class Turtle:
-    def __init__(self, settings: TurtleSettings) -> None:
-        self.cfg = settings
+class AtrLong:
+    """Both built-ins use ATR sizing. Other strategies need only implement on_bar."""
+
+    cfg: TradingSettings
+
+    def trigger(
+        self, daily: list[BarData], context: Context
+    ) -> tuple[str, float] | None:
+        raise NotImplementedError
 
     def on_bar(self, context: Context) -> Signal | None:
         c = context
@@ -50,6 +56,14 @@ class Turtle:
         daily = [b for b in c.daily if b.datetime.date() < c.closed_at.date()]
         if len(daily) < cfg.history:
             return None
+        event = (
+            ("fixed_stop", c.stop)
+            if c.shares and c.bar.close_price <= c.stop
+            else self.trigger(daily, c)
+        )
+        if not event:
+            return None
+        reason, threshold = event
         tr = [
             max(
                 b.high_price - b.low_price,
@@ -63,25 +77,20 @@ class Turtle:
         atr = sum(tr) / cfg.atr_window
         price = c.bar.close_price
         if c.shares:
-            low = min(b.low_price for b in daily[-cfg.exit_window :])
-            if price < low or price <= c.stop:
-                reason = "fixed_stop" if price <= c.stop else "breakdown"
-                return Signal(
-                    c.bar.vt_symbol,
-                    c.closed_at,
-                    "SELL",
-                    reason,
-                    price,
-                    c.stop if reason == "fixed_stop" else low,
-                    atr,
-                    c.equity,
-                    0,
-                    c.shares,
-                    0,
-                )
-            return None
-        high = max(b.high_price for b in daily[-cfg.entry_window :])
-        if price <= high or atr <= 0:
+            return Signal(
+                c.bar.vt_symbol,
+                c.closed_at,
+                "SELL",
+                reason,
+                price,
+                threshold,
+                atr,
+                c.equity,
+                0,
+                c.shares,
+                0,
+            )
+        if atr <= 0:
             return None
         budget = c.equity * cfg.risk_per_trade
         distance = atr * cfg.stop_atr_multiple
@@ -90,12 +99,54 @@ class Turtle:
             c.bar.vt_symbol,
             c.closed_at,
             "BUY",
-            "breakout",
+            reason,
             price,
-            high,
+            threshold,
             atr,
             c.equity,
             budget,
             volume,
             distance,
         )
+
+
+class Turtle(AtrLong):
+    cfg: TurtleSettings
+
+    def __init__(self, settings: TurtleSettings) -> None:
+        self.cfg = settings
+
+    def trigger(
+        self, daily: list[BarData], context: Context
+    ) -> tuple[str, float] | None:
+        price = context.bar.close_price
+        if context.shares:
+            low = min(b.low_price for b in daily[-self.cfg.exit_window :])
+            return ("breakdown", low) if price < low else None
+        high = max(b.high_price for b in daily[-self.cfg.entry_window :])
+        return ("breakout", high) if price > high else None
+
+
+class DualMA(AtrLong):
+    """Enter an uptrend on hourly confirmation; exit on a bearish daily regime."""
+
+    cfg: DualMASettings
+
+    def __init__(self, settings: DualMASettings) -> None:
+        self.cfg = settings
+
+    def trigger(
+        self, daily: list[BarData], context: Context
+    ) -> tuple[str, float] | None:
+        closes = [b.close_price for b in daily[-self.cfg.slow :]]
+        fast = sum(closes[-self.cfg.fast :]) / self.cfg.fast
+        slow = sum(closes) / self.cfg.slow
+        if context.shares:
+            return ("ma_bearish", slow) if fast < slow else None
+        return ("ma_bullish", fast) if context.bar.close_price > fast > slow else None
+
+
+def make_strategy(settings: TradingSettings) -> Strategy:
+    return (
+        Turtle(settings) if isinstance(settings, TurtleSettings) else DualMA(settings)
+    )
