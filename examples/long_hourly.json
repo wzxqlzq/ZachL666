@@ -1,0 +1,36 @@
+{
+  "name": "long_hourly",
+  "interval": "1h",
+  "start": "2024-12-18",
+  "end": "2026-12-16",
+  "benchmarks": true,
+  "markets": {
+    "CN": {
+      "initial_cash": 1000000,
+      "currency": "CNY",
+      "suspensions": {"601088.SSE": [["2025-08-04","2025-08-15"]]},
+      "symbols": ["600519.SSE","600036.SSE","000333.SZSE","601318.SSE","600000.SSE","601398.SSE","600900.SSE","600887.SSE","601088.SSE","600030.SSE","600028.SSE","601857.SSE"]
+    },
+    "HK": {
+      "initial_cash": 1000000,
+      "currency": "HKD",
+      "symbols": ["00700.SEHK","00941.SEHK","00005.SEHK","00002.SEHK","00003.SEHK","00006.SEHK","00939.SEHK","00012.SEHK","00016.SEHK","00388.SEHK","00883.SEHK","01299.SEHK"],
+      "lot_sizes": {"00700.SEHK":100,"00941.SEHK":500,"00005.SEHK":400,"00002.SEHK":500,"00003.SEHK":1000,"00006.SEHK":500,"00939.SEHK":1000,"00012.SEHK":1000,"00016.SEHK":500,"00388.SEHK":100,"00883.SEHK":1000,"01299.SEHK":200}
+    },
+    "US": {
+      "initial_cash": 1000000,
+      "currency": "USD",
+      "symbols": ["AAPL.NASDAQ","MSFT.NASDAQ","NVDA.NASDAQ","AMZN.NASDAQ","GOOGL.NASDAQ","JPM.NYSE","XOM.NYSE","COST.NASDAQ","KO.NYSE","PG.NYSE","CAT.NYSE","JNJ.NYSE"]
+    }
+  },
+  "selectors": {
+    "all": {"name": "fixed"},
+    "mom20": {"name": "momentum", "lookback": 20, "top_n": 2, "frequency": "weekly"},
+    "trend": {"name": "trend", "fast": 20, "slow": 60, "frequency": "daily"}
+  },
+  "strategies": {
+    "turtle": {"name": "turtle", "entry_window": 55, "exit_window": 20},
+    "ma10_30": {"name": "dual_ma", "fast": 10, "slow": 30}
+  },
+  "execution": {"commission_bps": 5, "slippage_bps": 5, "fill_model": "next_bar_open"}
+}

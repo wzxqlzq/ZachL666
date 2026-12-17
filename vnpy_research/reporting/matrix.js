@@ -1,6 +1,6 @@
 (() => {
   const el = id => document.getElementById(id);
-  const {markets, rows, selectors, strategies, accounts} = JSON.parse(el("data").textContent);
+  const {markets, rows, selectors, strategies, accounts, benchmarks} = JSON.parse(el("data").textContent);
   if (!rows.length) return;
   el("dashboard").hidden = false;
   const metric = el("metric"), market = el("market"), selector = el("selector"),
@@ -97,13 +97,26 @@
     const k=metric.value;
     filtered.sort((a,b)=>(b[k]??-Infinity)-(a[k]??-Infinity));
     const lines=filtered.map(r=>({name:label(r),x:Object.keys(r.daily),y:Object.values(r.daily),mode:"lines",line:{width:2}}));
+    const pool=accounts[market.value], n=Object.keys(pool.membership||{}).length;
+    el("pool").textContent=pool.symbols.length+" 只标的 · "+(n?n+" 期按日期生效的成分表":"固定样本回溯，存在幸存者偏差");
+    const base=benchmarks[market.value];
+    if (base) {
+      const idx={CSI300:"沪深300",HSI:"恒生指数",SP500:"标普500"}[base[0].index];
+      for (const [name,key,color] of [[idx,"index_nav","#555a66"],["期初等权","equal_weight_nav","#956930"]]){
+        lines.push({name,x:base.map(b=>b.date),y:base.map(b=>b[key]),mode:"lines",line:{width:2,dash:"dot",color}});
+      }
+      const link=document.createElement("a");
+      link.href=market.value+"/benchmarks.csv";
+      link.textContent="　"+idx+" "+fmt(100*(base.at(-1).index_nav-1))+"% · 等权 "+fmt(100*(base.at(-1).equal_weight_nav-1))+"% ↓";
+      el("pool").append(link);
+    }
     Plotly.react("curve",lines,{height:345,margin:{t:18,l:55,r:14,b:50},hovermode:"x unified",
       font:{color:"#536b78"},legend:{orientation:"h",y:-0.18},yaxis:{title:{text:"净值"},gridcolor:"#e6edef"},
       xaxis:{showgrid:false,type:"date"},colorway:["#007f73","#be721d","#495bc2","#c54d6e","#5089bb","#816044"]},
       {displaylogo:false,responsive:true,scrollZoom:false});
-    el("ranking").replaceChildren(table(["选股 × 交易","收益 (%)","选股差","交易差","年化 (%)","回撤 (%)","夏普","胜率 (%)","盈亏比","成交","未平仓"],
+    el("ranking").replaceChildren(table(["选股 × 交易","收益 (%)",...(base?["对指数超额","对等权超额"]:[]),"选股差","交易差","年化 (%)","回撤 (%)","夏普","胜率 (%)","盈亏比","成交","未平仓"],
       filtered.map(r=>[button(label(r),()=>{pair.value=r.combination;details();el("detail").scrollIntoView({behavior:"smooth"});}),
-        fmt(r.return_pct),fmt(r.selector_delta_return_pct),fmt(r.strategy_delta_return_pct),fmt(r.annualized_pct),
+        fmt(r.return_pct),...(base?[fmt(r.excess_index_pct),fmt(r.excess_equal_weight_pct)]:[]),fmt(r.selector_delta_return_pct),fmt(r.strategy_delta_return_pct),fmt(r.annualized_pct),
         fmt(r.max_drawdown_pct),fmt(r.sharpe),fmt(r.win_rate_pct),fmt(r.payoff_ratio),r.fills,r.open])));
     pair.replaceChildren(...filtered.map(r=>new Option(label(r),r.combination)));
     if (filtered.some(r=>r.combination===preferred)) pair.value=preferred;

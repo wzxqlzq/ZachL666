@@ -91,6 +91,36 @@ def market_section(result: Result, history: History, stats: dict) -> str:
         )
     )
     daily = {p["time"].date(): p for p in acc.curve}
+    if history.index:
+        parts.append(
+            table(
+                "价格指数 指数收益(%) 等权持有(%) 对指数超额(百分点) 对等权超额(百分点)",
+                [
+                    [
+                        stats[k]
+                        for k in (
+                            "index",
+                            "index_return_pct",
+                            "equal_weight_return_pct",
+                            "excess_index_pct",
+                            "excess_equal_weight_pct",
+                        )
+                    ]
+                ],
+            )
+        )
+        parts.append(
+            f'<p class="hint"><a href="{code}/benchmarks.csv">基准净值 ↓</a> · 等权含成本与分红，价格指数不含。</p>'
+        )
+    parts.append(
+        '<p class="hint">'
+        + (
+            "按生效日使用成分表。"
+            if cfg.membership
+            else "固定样本回溯，存在幸存者偏差。"
+        )
+        + "</p>"
+    )
     parts.append(
         chart(
             [
@@ -111,13 +141,13 @@ def market_section(result: Result, history: History, stats: dict) -> str:
         trades = [t for t in acc.trades if t["symbol"] == symbol]
         pnl = sum(t["net_pnl"] for t in trades)
         title = f"{symbol}　{len(trades)} 笔持仓　净盈亏 {pnl:+,.2f} {currency}"
-        bars = history.hourly[symbol]
         slots = [slot for session in history.sessions.values() for slot in session]
+        observations = [history.execution_bar(symbol, s.start) for s in slots]
         lines = [
             line(
                 "小时收盘",
                 [s.end.replace(tzinfo=None) for s in slots],
-                [bars[s.start].close_price if s.start in bars else None for s in slots],
+                [bar.close_price if bar else None for bar in observations],
                 COLORS[code],
             )
         ]
@@ -275,7 +305,14 @@ def render(
     parts.append("""</main><script>document.querySelectorAll("details").forEach(d=>{
         d.addEventListener("toggle",()=>{if(d.open)d.querySelectorAll(".js-plotly-plot").forEach(p=>Plotly.Plots.resize(p))})
         })</script></body></html>""")
-    (directory / "report.html").write_text("".join(parts), encoding="utf-8")
+    report = "".join(parts)
+    if config.raw["interval"] == "1d":
+        report = (
+            report.replace("小时确认", "日线确认")
+            .replace("小时收盘", "日线收盘")
+            .replace("按小时权益", "按日线权益")
+        )
+    (directory / "report.html").write_text(report, encoding="utf-8")
 
 
 def quality_section(quality: list[dict]) -> str:

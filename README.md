@@ -6,7 +6,7 @@
 
 💬 Want to read this in **english** ? Go [**here**](README_ENG.md)
 
-本分支扩展：[三市场策略回测使用说明](vnpy_research/README.md) · [批量对比配置](examples/strategy_matrix.json) · [单策略配置](examples/turtle_global.json) · [A 股选股与邮件提醒](vnpy_ashare/README.md)
+本分支扩展：[三市场策略回测使用说明](vnpy_research/README.md) · [十年日线与基准](examples/long_daily.json) · [小时线与基准](examples/long_hourly.json) · [批量对比配置](examples/strategy_matrix.json) · [单策略配置](examples/turtle_global.json) · [A 股选股与邮件提醒](vnpy_ashare/README.md)
 
 <p align="center">
     <img src ="https://img.shields.io/badge/version-4.4.0-blueviolet.svg"/>

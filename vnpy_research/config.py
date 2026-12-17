@@ -1,7 +1,8 @@
 """Input validation and resolution of rolling windows to reproducible dates."""
 
 from calendar import monthrange
-from dataclasses import asdict, dataclass
+import csv
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from itertools import product
 import json
@@ -104,6 +105,14 @@ class PortfolioConfig:
     initial_cash: float
     lots: dict[str, int]
     execution: Execution
+    membership: dict[date, tuple[str, ...]] = field(default_factory=dict)
+    suspensions: dict[str, list[tuple[date, date]]] = field(default_factory=dict)
+
+    def eligible(self, day: date) -> tuple[str, ...]:
+        if not self.membership:
+            return tuple(self.lots)
+        key = max((d for d in self.membership if d <= day), default=None)
+        return self.membership[key] if key else ()
 
 
 @dataclass(frozen=True)
@@ -228,9 +237,52 @@ def _experiments(raw: dict) -> tuple[tuple[Experiment, ...], dict]:
     }
 
 
-def parse_config(raw: dict, today: date | None = None) -> Config:
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", raw["name"]) or raw.get("interval") != "1h":
-        raise ValueError("Invalid run name or interval (expected 1h)")
+def _pool(
+    spec: dict, start: date, end: date, base: Path
+) -> tuple[list[str], dict[str, int], dict[date, tuple[str, ...]]]:
+    lots = dict(spec.get("lot_sizes", {}))
+    snapshots = spec.get("membership", {})
+    symbols = spec.get("symbols", [])
+    if "universe_csv" in spec:
+        if "symbols" in spec or "membership" in spec:
+            raise ValueError("universe_csv replaces symbols and membership")
+        groups: dict[str, list[str]] = {}
+        with (base / spec["universe_csv"]).open(
+            encoding="utf-8-sig", newline=""
+        ) as stream:
+            for row in csv.DictReader(stream):
+                vt = row["symbol"].strip()
+                groups.setdefault(row.get("effective", "").strip(), []).append(vt)
+                if row.get("lot_size"):
+                    lot = int(row["lot_size"])
+                    if lots.setdefault(vt, lot) != lot:
+                        raise ValueError(f"Inconsistent lot size for {vt}")
+        symbols = groups.pop("", [])
+        if symbols and groups:
+            raise ValueError("Cannot mix fixed and dated universes")
+        snapshots = groups
+    if not snapshots:
+        return symbols, lots, {}
+    dated = {date.fromisoformat(k): tuple(v) for k, v in snapshots.items()}
+    if min(dated) > start:
+        raise ValueError("No membership snapshot in effect at start")
+    first = max(d for d in dated if d <= start)
+    active = {d: dated[d] for d in sorted(dated) if first <= d <= end}
+    if any(not group or len(set(group)) != len(group) for group in active.values()):
+        raise ValueError("Empty or duplicate membership")
+    return sorted({s for group in active.values() for s in group}), lots, active
+
+
+def parse_config(
+    raw: dict, today: date | None = None, base: Path = Path(".")
+) -> Config:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", raw["name"]) or raw.get("interval") not in (
+        "1h",
+        "1d",
+    ):
+        raise ValueError("Invalid run name or interval (expected 1h or 1d)")
+    if not isinstance(raw.get("benchmarks", False), bool):
+        raise ValueError("benchmarks must be boolean")
     if not raw["markets"]:
         raise ValueError("No markets configured")
     # Exclude partially completed trading days even around midnight in Asia.
@@ -262,7 +314,8 @@ def parse_config(raw: dict, today: date | None = None) -> Config:
         ):
             raise ValueError("Invalid execution parameters")
         lots: dict[str, int] = {}
-        for vt in spec["symbols"]:
+        symbols, sizes, membership = _pool(spec, start, end, base)
+        for vt in symbols:
             ticker, venue = vt.rsplit(".", 1)
             pattern = {"CN": r"[0-9]{6}", "HK": r"[0-9]{5}", "US": r"[A-Z][A-Z0-9.-]*"}[
                 code
@@ -273,13 +326,23 @@ def parse_config(raw: dict, today: date | None = None) -> Config:
                 or vt in lots
             ):
                 raise ValueError(f"Invalid or duplicate symbol: {vt}")
-            lot = spec.get("lot_sizes", {}).get(vt, rules.default_lot)
+            lot = sizes.get(vt, rules.default_lot)
             if type(lot) is not int or lot <= 0:
                 raise ValueError(f"Provide positive lot_sizes for {vt}")
             lots[vt] = lot
         if not lots:
             raise ValueError(f"Empty universe for {code}")
-        markets.append(PortfolioConfig(rules, cash, lots, execution))
+        suspensions = {}
+        for symbol, windows in spec.get("suspensions", {}).items():
+            ranges = [
+                (date.fromisoformat(a), date.fromisoformat(b)) for a, b in windows
+            ]
+            if symbol not in lots or any(a > b for a, b in ranges):
+                raise ValueError(f"Invalid suspension: {symbol}")
+            suspensions[symbol] = ranges
+        markets.append(
+            PortfolioConfig(rules, cash, lots, execution, membership, suspensions)
+        )
     snapshot = {
         **raw,
         "start": str(start),
@@ -294,9 +357,16 @@ def parse_config(raw: dict, today: date | None = None) -> Config:
             "symbols": list(market.lots),
             "lot_sizes": market.lots,
             "execution": asdict(market.execution),
+            "membership": {str(d): list(v) for d, v in market.membership.items()},
+            "suspensions": {
+                s: [[str(a), str(b)] for a, b in windows]
+                for s, windows in market.suspensions.items()
+            },
         }
     return Config(snapshot, start, end, markets, experiments)
 
 
 def load_config(path: Path) -> Config:
-    return parse_config(json.loads(path.read_text(encoding="utf-8-sig")))
+    return parse_config(
+        json.loads(path.read_text(encoding="utf-8-sig")), base=path.parent
+    )

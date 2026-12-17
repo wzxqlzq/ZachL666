@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from datetime import date
 
 from vnpy.trader.object import BarData
-from ..config import PortfolioConfig, TradingSettings
+from ..config import FixedSettings, PortfolioConfig, TradingSettings
 from ..data import History
 from ..execution import Order, Simulator
 from ..portfolio import Account
-from ..selectors import Selection
+from ..selectors import Selection, build_schedule
 from ..strategies import Context, Signal, Strategy, make_strategy
 
 
@@ -33,6 +33,8 @@ def replay(
     broker = Simulator(config, account)
     model = strategy or make_strategy(settings)
     universe = sorted(config.lots)
+    if schedule is None and config.membership:
+        schedule = build_schedule(FixedSettings(), history, market=config)
     candidates = set(universe) if schedule is None else set()
     signals: list[Signal] = []
     emitted: set[tuple[date, str, str]] = set()
@@ -51,9 +53,9 @@ def replay(
             # Removal only disables new entries. Exits and valuations must continue.
             symbols = sorted(candidates | account.positions.keys())
             bars = {
-                s: history.hourly[s][slot.start]
+                s: observation
                 for s in symbols
-                if slot.start in history.hourly[s]
+                if (observation := history.execution_bar(s, slot.start)) is not None
             }
             broker.on_open(slot.start, {s: b.open_price for s, b in bars.items()})
             account.marks.update({s: b.close_price for s, b in bars.items()})

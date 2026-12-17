@@ -7,7 +7,13 @@ from typing import Protocol
 
 from vnpy.trader.object import BarData
 
-from ..config import FixedSettings, MomentumSettings, SelectionSettings, TrendSettings
+from ..config import (
+    FixedSettings,
+    MomentumSettings,
+    PortfolioConfig,
+    SelectionSettings,
+    TrendSettings,
+)
 from ..data import History
 
 Bars = Mapping[str, Sequence[BarData]]
@@ -22,7 +28,11 @@ class FixedPool:
         self.symbols = tuple(sorted(symbols))
 
     def select(self, as_of: date, daily: Bars | None = None) -> tuple[str, ...]:
-        return self.symbols
+        return (
+            self.symbols
+            if daily is None
+            else tuple(s for s in self.symbols if s in daily)
+        )
 
 
 class Momentum:
@@ -63,7 +73,10 @@ class Selection:
 
 
 def build_schedule(
-    settings: SelectionSettings, history: History, selector: Selector | None = None
+    settings: SelectionSettings,
+    history: History,
+    selector: Selector | None = None,
+    market: PortfolioConfig | None = None,
 ) -> dict[date, Selection]:
     """At local open a selector receives only completed bars through last session."""
     if selector is None:
@@ -80,7 +93,11 @@ def build_schedule(
     }
     previous = max(b.datetime.date() for bars in past.values() for b in bars)
     schedule: dict[date, Selection] = {}
+    selected: tuple[str, ...] = ()
     for day in sorted(history.sessions):
+        eligible = (
+            set(market.eligible(day)) if market and market.membership else past.keys()
+        )
         if (
             not schedule
             or settings.frequency == "daily"
@@ -90,10 +107,18 @@ def build_schedule(
             window = {
                 s: tuple(bars[-settings.history :]) if settings.history else ()
                 for s, bars in past.items()
+                if s in eligible
             }
             selected = selector.select(previous, window)
-            if len(set(selected)) != len(selected) or not set(selected) <= past.keys():
+            if (
+                len(set(selected)) != len(selected)
+                or not set(selected) <= window.keys()
+            ):
                 raise ValueError("Selector returned duplicate or unknown symbols")
+            schedule[day] = Selection(day, previous, selected)
+        elif not set(selected) <= eligible:
+            # Exclusions take effect even between weekly rankings.
+            selected = tuple(s for s in selected if s in eligible)
             schedule[day] = Selection(day, previous, selected)
         for s, days in history.daily.items():
             if day in days:

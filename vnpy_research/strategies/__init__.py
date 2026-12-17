@@ -128,7 +128,7 @@ class Turtle(AtrLong):
 
 
 class DualMA(AtrLong):
-    """Enter an uptrend on hourly confirmation; exit on a bearish daily regime."""
+    """Enter an uptrend on bar confirmation; exit on a bearish daily regime."""
 
     cfg: DualMASettings
 

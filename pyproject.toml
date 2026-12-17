@@ -49,6 +49,7 @@ vnpy-research = "vnpy_research.cli:main"
 
 [project.optional-dependencies]
 research = [
+    "python-calamine>=0.4",
     "polars>=1.26.0",
     "duckdb>=1.2",
     "exchange-calendars>=4.13",
@@ -91,7 +92,7 @@ packages = ["vnpy", "vnpy_ashare", "vnpy_research"]
 include-package-data = true
 
 [tool.hatch.build.targets.sdist]
-include = ["vnpy*", "vnpy_ashare*", "examples/ashare_turtle*", "examples/turtle_global.json", "examples/strategy_matrix.json"]
+include = ["vnpy*", "vnpy_ashare*", "examples/ashare_turtle*", "examples/turtle_global.json", "examples/strategy_matrix.json", "examples/long_daily.json", "examples/long_hourly.json"]
 
 [tool.hatch.build.hooks.custom]
 path = "vnpy/trader/locale/build_hook.py"

@@ -35,7 +35,7 @@ class HistoryStore:
         with duckdb.connect(":memory:", config={"threads": "1"}) as conn:
             rows = conn.execute(
                 "SELECT stamp, open, high, low, close, volume, dividend, split "
-                "FROM read_parquet(?) WHERE stamp >= ? AND stamp < ? ORDER BY stamp",
+                "FROM read_parquet(?, union_by_name=true) WHERE stamp >= ? AND stamp < ? ORDER BY stamp",
                 [files, int(start.timestamp()), int(end.timestamp())],
             ).fetchall()
         result = {}
@@ -58,7 +58,15 @@ class HistoryStore:
                 rows,
                 schema_overrides={
                     column: pl.Float64
-                    for column in ("open", "high", "low", "close", "volume", "dividend")
+                    for column in (
+                        "open",
+                        "high",
+                        "low",
+                        "close",
+                        "volume",
+                        "dividend",
+                        "split",
+                    )
                 },
             )
             if path.exists():

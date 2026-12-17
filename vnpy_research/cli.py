@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from .analytics import summarize
+from .analytics.benchmarks import benchmarks, relative
 from .batch import Run, compare, run_market
 from .config import Config, load_config
 from .data import prepare
@@ -55,6 +56,7 @@ def execute(
                     notes=str(exc),
                     missing="",
                     action="check source or supply CSV",
+                    splits="",
                 )
             )
             print(f"{code} 无法加载：{exc}", file=sys.stderr)
@@ -72,7 +74,11 @@ def execute(
             continue
         result = replay(market, config.strategy, history)
         summary = summarize(result)
+        curve = benchmarks(market, history)
+        summary.update(relative(summary, curve))
         export_market(directory / code, result, summary)
+        if curve:
+            write_csv(directory / code / "benchmarks.csv", curve)
         results.append((result, history, summary))
         print(
             f"{code} · 收益 {summary['return_pct']:+.2f}% · 最大回撤 {summary['max_drawdown_pct']:.2f}% · 成交 {summary['fills']}"
@@ -91,8 +97,13 @@ def execute(
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["universe"]:
+        from .universe import main as universe_main
+
+        return universe_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        prog="vnpy-research", description="三市场单策略与组合批量回测"
+        prog="vnpy-research",
+        description="三市场单策略与组合批量回测；下载成分表请使用 vnpy-research universe --help",
     )
     parser.add_argument("command", choices=("download", "backtest", "run"))
     parser.add_argument("--config", required=True, type=Path)

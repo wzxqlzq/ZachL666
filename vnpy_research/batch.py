@@ -1,10 +1,11 @@
 """Cross selectors and traders without sharing any mutable trading state."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 from .analytics import summarize
+from .analytics.benchmarks import benchmarks, relative
 from .config import Config, PortfolioConfig
 from .data import History
 from .engine import replay
@@ -17,6 +18,7 @@ class Run:
     summary: dict
     daily: dict[str, float]
     trades: list[dict]
+    benchmark: list[dict] = field(default_factory=list)
 
 
 def run_market(
@@ -25,12 +27,15 @@ def run_market(
     code = market.rules.code
     market_dir = directory / code
     market_dir.mkdir()
+    curve = benchmarks(market, history)
+    if curve:
+        write_csv(market_dir / "benchmarks.csv", curve)
     schedules: dict[str, dict[date, Selection]] = {}
     results: list[Run] = []
     for pair in config.experiments:
         selector = pair.selector_id
         if selector not in schedules:
-            schedule = build_schedule(pair.selector, history)
+            schedule = build_schedule(pair.selector, history, market=market)
             schedules[selector] = schedule
             write_csv(
                 market_dir / f"selections_{selector}.csv",
@@ -52,11 +57,12 @@ def run_market(
             combination=pair.key,
             **summarize(result),
         )
+        summary.update(relative(summary, curve))
         daily = {
             str(p["time"].date()): p["equity"] / market.initial_cash
             for p in result.account.curve
         }
-        results.append(Run(summary, daily, result.account.trades))
+        results.append(Run(summary, daily, result.account.trades, curve))
         export_market(market_dir / pair.key, result, summary)
         print(
             f"{code} · {pair.key} · 收益 {summary['return_pct']:+.2f}% · 回撤 {summary['max_drawdown_pct']:.2f}% · 成交 {summary['fills']}"

@@ -75,7 +75,7 @@ MARKETS = {
         "USD",
         "XNYS",
         ZoneInfo("America/New_York"),
-        (Exchange.NASDAQ, Exchange.NYSE),
+        (Exchange.NASDAQ, Exchange.NYSE, Exchange.BATS),
         1,
     ),
 }
