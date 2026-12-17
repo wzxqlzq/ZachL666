@@ -37,11 +37,23 @@ dependencies = [
     "loguru>=0.7.3",
     "nbformat>=5.10.4",
     "requests>=2.32.0",
-    "qrcode>=7.4.2"
+    "qrcode>=7.4.2",
+    "akshare>=1.18.64",
+    "vnpy_sqlite>=1.1.3",
 ]
 keywords = ["quant", "quantitative", "investment", "trading", "algotrading"]
 
+[project.scripts]
+ashare-turtle = "vnpy_ashare.cli:main"
+vnpy-research = "vnpy_research.cli:main"
+
 [project.optional-dependencies]
+research = [
+    "polars>=1.26.0",
+    "duckdb>=1.2",
+    "exchange-calendars>=4.13",
+    "tzdata>=2025.1",
+]
 alpha = [
     "polars>=1.26.0",
     "scipy>=1.15.2",
@@ -52,6 +64,7 @@ alpha = [
     "pyarrow>=19.0.1",
 ]
 dev = [
+    "types-requests",
     "pandas-stubs>=2.2.3.250308",
     "scipy-stubs>=1.16.3.0",
     "hatchling>=1.27.0",
@@ -74,11 +87,11 @@ path = "vnpy/__init__.py"
 pattern = "__version__ = ['\"](?P<version>[^'\"]+)['\"]"
 
 [tool.hatch.build.targets.wheel]
-packages = ["vnpy"]
+packages = ["vnpy", "vnpy_ashare", "vnpy_research"]
 include-package-data = true
 
 [tool.hatch.build.targets.sdist]
-include = ["vnpy*"]
+include = ["vnpy*", "vnpy_ashare*", "examples/ashare_turtle*", "examples/turtle_global.json"]
 
 [tool.hatch.build.hooks.custom]
 path = "vnpy/trader/locale/build_hook.py"
@@ -117,8 +130,13 @@ warn_no_return = true
 [[tool.mypy.overrides]]
 module = [
     "polars",
+    "exchange_calendars",
+    "plotly.*",
     "lightgbm",
     "hatchling.*",
-    "qrcode"
+    "qrcode",
+    "akshare",
+    "vnpy_sqlite",
+    "peewee",
 ]
 ignore_missing_imports = true

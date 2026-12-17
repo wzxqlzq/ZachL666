@@ -6,6 +6,8 @@
 
 💬 Want to read this in **english** ? Go [**here**](README_ENG.md)
 
+本分支扩展：[三市场海龟回测使用说明](vnpy_research/README.md) · [示例配置](examples/turtle_global.json) · [A 股选股与邮件提醒](vnpy_ashare/README.md)
+
 <p align="center">
     <img src ="https://img.shields.io/badge/version-4.4.0-blueviolet.svg"/>
     <img src ="https://img.shields.io/badge/platform-windows|linux|macos-yellow.svg"/>

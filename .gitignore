@@ -3,6 +3,7 @@
 *.pyo
 *.pyd
 *.egg-info/
+.venv/
 
 # Jupyter
 .ipynb_checkpoints
@@ -41,3 +42,7 @@ _templates
 # Alpha
 lab/
 /.mypy_cache
+
+# Local research datasets and run artifacts
+/research_data/
+/results/
