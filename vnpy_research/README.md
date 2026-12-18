@@ -22,6 +22,90 @@ vnpy-research backtest --config examples/strategy_matrix.json
 
 默认目录为 `research_data/<市场>/<代码>/<1d或1h>/<年份>.parquet` 和 `results/<name>/<运行ID>/`，可用 `--data-dir`、`--output-dir` 修改。数据按 UTC 秒存储，回放按当地时区。首次下载使用新浪财经（A 股小时线）和 Yahoo Finance（三地日线、港美股小时线），后续只补缺口，`--refresh` 显式请求全段并覆盖有效记录。免费源可能限流、限制历史跨度或修订行情，请遵守各数据源使用条件。不同数据集建议用不同缓存目录，不要同时写同一目录。
 
+## 行情核验、修复与复跑
+
+保留原始缓存，另建版本库。第一次使用 `--download` 会访问外部行情服务，只补充参考目录中不存在的文件。已有参考快照时去掉此选项即可离线重建。新一轮下载请换空参考目录，避免混用过期快照。修复库和对比目录必须是新路径。
+
+```bash
+vnpy-research govern build --data-dir research_data --references results/governance/references --download --output results/governance/v1
+vnpy-research backtest --config results/long_daily/原运行ID/config.json --data-dir results/governance/v1 --output-dir results/governance/v1_runs
+vnpy-research govern compare --pair results/long_daily/原运行ID results/governance/v1_runs/long_daily/新运行ID --output results/governance/v1_comparison
+```
+
+把运行 ID 换成对应的实际目录名。可重复传入 `--pair 原目录 新目录` 合并多个批次。对比要求配置快照相同、市场和策略组合完整、成交数与订单文件一致。输出 `report.html`、`comparison.csv` 和逐笔 `fills.csv`；同一市场和组合内按时间、代码、方向、成交量和成交价配对，一笔变更计一次移除和一次新增。不同版本间的差异包括行情与回放规则两部分。
+
+如需区分规则和数据的影响，用新版 `backtest` 对原配置及原缓存另跑一遍，再按配对顺序为每个 `--pair` 追加一个 `--control 对照报告目录`。结果分为原收益 → 对照（排除零成交指标）→ 修复后收益（含小时收盘估值）。这是依次替换的差值，不是相互独立的归因。
+
+**使用修复库时须显式传 `--data-dir results/governance/v1`**。默认仍是原缓存。`backtest` 验证版本库中全部 Parquet 的 SHA-256 并将清单复制到结果目录的 `data_release.json`；下载或导入仅应操作原始缓存。清单也记录原始输入、参考快照的哈希和来源。构建时只处理各原序列首尾之间的交易日，不推断上市、退市或停牌。
+
+- `quality.csv` 按标的和周期汇总覆盖、修复、差异与不可用数。`changes.csv` 记录逐条修订、参考值和未解决问题。`actions.csv` 列出拆股、配股、实物分派系数及现金分红修订。行内 `source/quality/factor/updated_at` 分别表示来源、核验结果、日线价格换算乘数和写入时间。旧库来源不明时标为 legacy，不能从行标记推断数据在历史时点已可获得。
+- 股票日线按本地日历核验新浪、腾讯不复权价。按拆股及已列明的中信证券配股、腾讯实物分派系数换到原缓存的研究单位，现金分红单独入账。系数用于复现现有口径，不是完整权息库；不额外计配股或获派股票收入。各调整区间先检查重叠收盘价，不能识别时中止。适用于示例股票池及相同价格口径，不用于未经核对的复权 CSV。
+- 参考源开高低收差不超过 0.0051，且成交量相差不超过 1% 才可补缺或替换误零；修订已有有效价格还要求参考量不低于原量的 99%。两源可能共用上游，不是交易所认证。不确定时保留原值、记录冲突；[纽交所开盘故障日](https://www.sec.gov/enforcement-litigation/administrative-proceedings/34-104934-s)不自动覆盖。沪深 300 用中证数据，恒指核对新浪及腾讯，标普 500 用 [FRED](https://fred.stlouisfed.org/series/SP500) 校验可用日期的收盘价。
+- 港美股按本地交易时段尝试补回完整的 Yahoo 30 分钟子线或有效小时记录。港股半日市 12:06 错标记录需与当日收盘及合计成交量（误差不超过 0.1%）吻合。缺口不插值、不用日线生成信号或成交；使用版本库时，小时回测每日收盘以有效日线收盘价估值，缺失末段的持仓记入 `equity_curve.csv` 的 `close_only`。日线零成交记录保留分红信息，不计入指标或撮合；`data_quality.csv` 的 valid 表示有效记录数，tradable 另列正成交量记录数。
+
+## 沪深 300 与纳斯达克 100 历史动态成分（v4）
+
+研究历史指数选股请优先使用这个版本。它在每个交易日开盘前确定当期股票池，保留后来被调出、被合并或退市的股票。适用区间 2017-01-01 至 2026-12-16，只支持离线日线。
+
+```bash
+python -m vnpy_research backtest --config examples/pit_daily.json --data-dir research_data/pit_cn_us_20261216 --output-dir results/pit_cn_us_20261216
+```
+
+示例中美股使用严格结算，A 股对未知终止回收额显式采用归零情景。**归零是压力测试，不是已证实的清算结果。** 详见 [数据来源、重建与验收](PIT.md)。数据文件在本地，不随代码分发。下方 v3 是旧的固定名单版本。
+
+## 美股离线日线：纳斯达克 100（2026-12-16 快照）
+
+这是**当前证券名单的历史行情**，不是点时成分库。不要用它声称“当年投资纳指成分”的收益。每只证券有各自的起点，交易所后缀表示快照时归属。未将已退出的证券、含息历史档案、分钟数据混入回测库。港股和 A 股不走此入口。
+
+### 读取与重建
+
+直接使用已发布目录（断网运行），在项目根目录执行：
+
+```bash
+.venv/bin/python -m vnpy_research backtest --config examples/us_ndx_daily.json --data-dir research_data/us_ndx_20261216
+```
+
+[示例](../examples/us_ndx_daily.json)中可换股票或策略。先查 `quality.csv`：`first` 是保留区间起点；`earliest_start` 是具备连续 120 日预热的首个交易日，空白表示暂不能跑。指定其他起点时仍检查当天之前的预热完整性，窗口超过 120 日的策略按最长窗口检查。以报告的 `data_quality.csv` 为准。超出日期范围、预热不足或小时线请求不能运行。基准为 NDX 价格指数 + 初始股票池等权持有，并非默认缓存的标普 500。
+
+输入是本地已冻结并含 SHA-256 清单的 `offline_20261217`（名单、两源日线、Yahoo 权益、Nasdaq 指数），以及独立的 Yahoo NDX 快照。仅在指数参考文件缺失时可追加 `--download-index` 联网补取。重建必须选择新的发布目录：
+
+```bash
+.venv/bin/python -m vnpy_research govern us-ndx --data-dir research_data/offline_20261217 --index-reference research_data/us_references_20261216/NDX.json --output research_data/ndx_rebuild
+```
+
+发布层为 `US/<代码>.NASDAQ/1d/<年份>.parquet`，索引另放 `US/NDX`。本地查询不需要数据库服务。例如 DuckDB SQL：
+
+```sql
+SELECT timezone('America/New_York',to_timestamp(stamp))::DATE AS session_date,
+       open, high, low, close, volume, split, source, quality
+FROM read_parquet('research_data/us_ndx_20261216/US/AAPL.NASDAQ/1d/*.parquet')
+ORDER BY stamp DESC LIMIT 5;
+```
+
+### 验收标准
+
+- 发布只针对 2016-12-16 至 2026-12-16 的冻结样本。依据上市、合并、分拆及双源一致区间截断历史，边界见 manifest.cutoffs。例如 [HON](https://investor.honeywell.com/news-releases/news-release-details/honeywell-technologies-launches-independent-pure-play-automation)、[CMCSA](https://www.cmcsa.com/node/44806)、[EXC](https://www.exeloncorp.com/newsroom/exelon-completes-separation-of-constellation)、[WDC](https://investor.wdc.com/stock-information/dividend-history)、[TRI](https://www.thomsonreuters.com/en/press-releases/2026/may/thomson-reuters-announces-cash-distribution-per-share-and-share-consolidation-ratio-for-return-of-capital-and-share-consolidation-transactions)。不把股票分拆、返现并股误当普通拆股。切换新快照需重新审核边界。
+- 校验源哈希、代码、交易日、重复键、有限正价、OHLC 包含关系和股票正成交量。每股可信期发布率至少 99%，连续缺口最多 3 个交易日；无可用源、无法解释的分红因子或事件日严重冲突均拒绝发布。指数只取交易日，不要求成交量；收盘相差超过 0.03 点时用 [FRED](https://fred.stlouisfed.org/data/NASDAQ100) 已核对的收盘选择整根日线，见 `index_check.csv`。
+- 与 Nasdaq 比较，默认采用 Yahoo 整根日线。收盘差 > max(0.0051 美元，Nasdaq 收盘 × 0.25%) 或任一 OHLC 差 > max(0.0051 美元，Nasdaq 收盘 × 2%) 则隔离整日，不插值。其余 OHLC 差超过 0.0051 美元记 price_watch，仅成交量差超过 1% 记 volume_watch；单源有效则显式标识来源。阈值为本项目**日线价格策略**研究容差，不适用于量价、流动性或高频策略。详见 `exceptions.csv`。
+- 美元、统一拆股单位，普通拆股 `split` 只留痕、不重复增股，历史可买股数存在近似。[Yahoo Adj Close](https://help.yahoo.com/kb/SLN28256.html) 仅用于校验股息和价格因子的一致性（误差上限 0.00002，非独立股息核验）。`us_actions.csv` 是唯一分红入口；record/payment 为模拟的前交易日和除息日，不是实际登记/支付日。除息日按隔夜持仓计税前股息，换算已完成 OHLC、止损和待成交单，不再用含息价格计算收益。
+- `sensitivity.json` 是无持仓条件的输入敏感度测试。两源同时有连续 55 日历史及当日有效行情才比较。published 为窗口完全未触及隔离日，review 为包含隔离日的窗口。突破/跌破不一致率分母是至少一源触发的窗口，ATR20 相对差异以 Nasdaq 为分母。另对 Yahoo 当日决策收盘价做 ±5、10、25 bp 边界试验，统计任一方向会翻转判断的窗口，不改历史、成交或基准。窗口重叠，不能解释为独立样本、实际下单率或净值鲁棒性。逐日源间差异见 `sensitivity.csv`。
+
+## A 股动态前复权（v2）
+
+对已治理的沪深股票池单独构建。需要 v1、相应的新浪和腾讯原始参考行情、[A 股 PIT 快照](https://github.com/noblechang/a-share-data)及公司行为快照。以下在项目根目录运行；目标目录必须不存在。首次联网追加 `--download-through 2026-12-16`，后续去掉该选项即可完全离线重建。不要混用不同截止日期的快照。
+
+```bash
+vnpy-research govern cn-actions --data-dir results/governance/v1 --pit research_data/offline_20261217/cn/ashare_pit.duckdb --references results/governance/references --events research_data/rights_20261216 --output results/cn_v2
+vnpy-research backtest --config examples/cn_adjusted.json --data-dir results/cn_v2 --output-dir results/adjusted
+```
+
+**显式选择 v2 数据目录才启用**。原缓存、v1、其他市场维持旧口径；不要直接对 v2 使用 download/run。用同一份配置及 `--data-dir results/governance/v1` 作对照，再 `govern compare --pair 旧运行目录 新运行目录 --output 新对比目录`。清单记录输入哈希、每只股票核验区间和日线来源；回测校验行情与事件文件哈希。v2 不包含港美股，基准指数和原价小时线沿用 v1。
+
+- `bonus.parquet`、`rights.parquet` 是东方财富全市场方案底稿（送股、转增、派现、配股比例为**每十股**）；`market_review.csv` 是沪深与 PIT 因子日期不一致或重复的初筛清单，不代表全部错误或已通过验收。不会从底稿自动推断现金或入账。只加载 `cn_actions.csv` 核准事件，金额与比例均按**每一登记股**，普通及特别股息同日合并；巨潮与东方财富不一致须有实施公告佐证。缺失上市日、因子变动与事件无法匹配、行情口径冲突则拒绝发布。
+- 原始日线以 PIT 未复权价为主；超出快照部分使用新浪、腾讯一致的 OHLC。除权乘数取当日除权参考价 / 上日收盘，与 PIT 累计因子比值核对（消除因子截位误差）；快照后用新浪相邻后复权因子比值还原到分，标注 `Sina:hfq_rounded`。参考价不等于实派金额，差异化分红也不例外。
+- 选股窗口截至上一交易日，交易窗口在当天开盘前再纳入当天生效的除权。仅换算此前 OHLC、止损及跨日挂单风险距离，原始成交量不变。信号不使用当日日线作历史。实际开盘价加滑点撮合，按原价估值；停牌时换算陈旧估值，不造交易。等权基准同样按真实股数和事件记账。
+- 登记日收盘锁定资格，除息确认税前应收款，支付日开盘入可用现金；未模拟税费差异及日内到账时刻。送转与配股按整股向下取整。配股在首缴款日现金够则全额认购，否则放弃；缴款至除权按预付款计，除权增加股份和成本。只支持全仓退出，新增股份未上市时整笔退出等到上市后执行，未模拟原股先行部分卖出。分红及配股款以分为单位四舍五入。每组发生的权益流水见 `entitlements.csv`，未到账金额见 `equity_curve.csv` 的 `receivable`。
+
 ## 长区间回放和两条基准
 
 [日线](../examples/long_daily.json)和[小时线](../examples/long_hourly.json)各有 A 股、港股、美股各 12 只，3 种选股 × 2 种交易，共 18 次独立模拟。固定样本用于验证链路，有幸存者及可得性偏差，并非当时的指数成分（例如港股候选 00011 缺行情，示例采用 00939）。两份配置跨度不同，比较频率时要先对齐起止日期。

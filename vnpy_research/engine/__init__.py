@@ -3,11 +3,10 @@
 from dataclasses import dataclass
 from datetime import date
 
-from vnpy.trader.object import BarData
 from ..config import FixedSettings, PortfolioConfig, TradingSettings
 from ..data import History
 from ..execution import Order, Simulator
-from ..portfolio import Account
+from ..portfolio import Account, Entitlements
 from ..selectors import Selection, build_schedule
 from ..strategies import Context, Signal, Strategy, make_strategy
 
@@ -38,20 +37,37 @@ def replay(
     candidates = set(universe) if schedule is None else set()
     signals: list[Signal] = []
     emitted: set[tuple[date, str, str]] = set()
-    first_session = min(history.sessions)
-    completed: dict[str, list[BarData]] = {
-        s: [b for d, b in sorted(history.daily[s].items()) if d < first_session]
-        for s in universe
-    }
+    completed = history.completed(settings.history)
+    book = Entitlements(account, history.actions)
+    ended: set[str] = set()
 
     for day, slots in sorted(history.sessions.items()):
         if schedule is not None and day in schedule:
-            candidates = set(schedule[day].symbols)
+            candidates = set(schedule[day].symbols) - ended
             broker.cancel_unselected(candidates, slots[0].start)
         account.pay_dividends(day, history.dividends)
+        account.distribute(day, history.liquidations.get(day, {}))
+        book.open(day)
+        if day in history.terminals:
+            events = history.terminals[day]
+            ended.update(events)
+            candidates.difference_update(events)
+            for symbol in events & broker.pending.keys():
+                _, order = broker.pending.pop(symbol)
+                order.status, order.reason, order.time = (
+                    "CANCELLED",
+                    "terminal",
+                    slots[0].start,
+                )
+        account.settle(
+            slots[0].start, history.settlements.get(day, {}), config.terminal_policy
+        )
+        history.rebase(completed, day)
+        for action in history.actions.get(day, []):
+            broker.adjust(action)
         for slot in slots:
             # Removal only disables new entries. Exits and valuations must continue.
-            symbols = sorted(candidates | account.positions.keys())
+            symbols = sorted((candidates | account.positions.keys()) - ended)
             bars = {
                 s: observation
                 for s in symbols
@@ -59,7 +75,21 @@ def replay(
             }
             broker.on_open(slot.start, {s: b.open_price for s, b in bars.items()})
             account.marks.update({s: b.close_price for s, b in bars.items()})
-            account.record(slot.end, set(bars))
+            updated = set(bars)
+            marked = []
+            if history.governed and not history.daily_only and slot == slots[-1]:
+                # Use the official session close for valuation only. A missing
+                # intraday candle still cannot execute or generate a signal.
+                for symbol in sorted(account.positions):
+                    daily = history.daily[symbol].get(day)
+                    if daily and daily.volume > 0:
+                        account.marks[symbol] = daily.close_price
+                        if symbol not in updated:
+                            marked.append(symbol)
+                        updated.add(symbol)
+            account.record(slot.end, updated)
+            if history.governed:
+                account.curve[-1]["close_only"] = ",".join(marked)
             equity = account.equity
             for s, bar in bars.items():
                 if s in broker.pending:
@@ -83,9 +113,8 @@ def replay(
                     emitted.add((day, s, signal.side))
                     broker.submit(signal)
         # Even the final intraday observation of a session uses yesterday's channel.
-        for s in universe:
-            if day in history.daily[s]:
-                completed[s].append(history.daily[s][day])
+        history.complete(completed, day, settings.history)
+        book.close(day)
 
     broker.finish()
     account.trades.extend(

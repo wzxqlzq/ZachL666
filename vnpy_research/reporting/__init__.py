@@ -30,8 +30,10 @@ def export_market(directory: Path, result: Result, summary: dict) -> None:
     write_csv(
         directory / "trades.csv",
         result.account.trades,
-        "symbol status shares entry_time entry_price stop exit_time exit_price last_price exit_reason dividends commission gross_pnl net_pnl return_pct".split(),
+        "symbol status shares entry_shares rights_cost entry_time entry_price stop exit_time exit_price last_price exit_reason dividends commission gross_pnl net_pnl return_pct".split(),
     )
+    if result.account.ledger:
+        write_csv(directory / "entitlements.csv", result.account.ledger)
     for name, events, kind in (
         ("orders", result.orders, Order),
         ("signals", result.signals, Signal),

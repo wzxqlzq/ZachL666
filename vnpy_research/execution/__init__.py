@@ -1,10 +1,11 @@
 """Next available regular-session open fills. No bar high/low/close is consulted."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from math import floor
 
 from ..config import PortfolioConfig
+from ..data.actions import Action
 from ..portfolio import Account, Position
 from ..strategies import Signal
 
@@ -39,6 +40,24 @@ class Simulator:
         self.orders.append(order)
         self.pending[signal.symbol] = (signal, order)
 
+    def adjust(self, event: Action) -> None:
+        """Keep original signal immutable; resize an overnight order in ex-day units."""
+        s = event.symbol
+        if s not in self.pending:
+            return
+        signal, order = self.pending[s]
+        if signal.side == "BUY":
+            distance = signal.stop_distance * event.multiplier
+            lot = self.config.lots[s]
+            if signal.risk and distance:
+                order.requested = floor(signal.risk / distance / lot) * lot
+            self.pending[s] = (
+                replace(signal, requested=order.requested, stop_distance=distance),
+                order,
+            )
+        elif s in self.account.positions:
+            order.requested = self.account.positions[s].shares
+
     def on_open(self, stamp: datetime, prices: dict[str, float]) -> None:
         pending = sorted(
             self.pending.values(),
@@ -53,8 +72,13 @@ class Simulator:
             if (
                 not buy
                 and pos
-                and self.config.rules.t_plus_one
-                and stamp.date() <= pos.entry_time.date()
+                and (
+                    (
+                        self.config.rules.t_plus_one
+                        and stamp.date() <= pos.entry_time.date()
+                    )
+                    or (pos.locked_until and stamp.date() < pos.locked_until)
+                )
             ):
                 continue
             del self.pending[symbol]

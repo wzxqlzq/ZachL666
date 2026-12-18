@@ -24,7 +24,10 @@ def render_matrix(
     script = (assets / "matrix.js").read_text("utf-8")
     summaries = []
     for r, row in zip(runs, rows, strict=True):
-        summaries.append(dict(**row, daily=r.daily, trades=r.trades))
+        ledger = directory / row["market"] / row["combination"] / "entitlements.csv"
+        summaries.append(
+            dict(**row, daily=r.daily, trades=r.trades, ledger=ledger.exists())
+        )
     markets = {
         code: NAMES[code] for code in dict.fromkeys(row["market"] for row in rows)
     }
@@ -48,6 +51,26 @@ def render_matrix(
     warning = "、".join(pending) + " 数据不合格，已跳过。" if pending else ""
     if any(q["status"] == "WARN" for q in quality):
         warning += "部分行情有警告。缺失或零成交量时段不生成信号或成交。"
+    if (directory / "data_release.json").exists():
+        release = json.loads((directory / "data_release.json").read_text("utf8"))
+        if release["schema"] == 2:
+            warning += (
+                "A 股动态前复权：原价交易估值、税前权益单列、现金足够时全额认配。"
+            )
+        elif release["schema"] == 3:
+            warning += "纳斯达克100当前成分快照，非历史成分。拆股统一单位，税前股息于除息日入账，冲突日不撮合。"
+        elif release["schema"] == 4:
+            warning += (
+                "历史成分重建；终止对价策略："
+                + "，".join(
+                    m.rules.code + ":" + m.terminal_policy for m in config.markets
+                )
+                + "。zero/last_mark 为压力假设，不是实际清算回款。"
+            )
+        else:
+            warning += "已核验缓存；未解决的跨源差异保留原价。"
+        if config.raw["interval"] == "1h":
+            warning += "尾盘缺失时仅以当日收盘价估值。"
     note = (
         f'<p class="hint warn">{warning} <a href="#quality">查看数据质量 ↓</a></p>'
         if warning

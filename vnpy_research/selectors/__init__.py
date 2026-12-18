@@ -86,18 +86,19 @@ def build_schedule(
             selector = Momentum(settings)
         else:
             selector = Trend(settings)
-    start = min(history.sessions)
-    past = {
-        s: [b for d, b in sorted(days.items()) if d < start]
-        for s, days in history.daily.items()
-    }
+    size = max(1, settings.history)
+    past = history.completed(size)
     previous = max(b.datetime.date() for bars in past.values() for b in bars)
     schedule: dict[date, Selection] = {}
     selected: tuple[str, ...] = ()
+    ended: set[str] = set()
     for day in sorted(history.sessions):
         eligible = (
             set(market.eligible(day)) if market and market.membership else past.keys()
         )
+        ended.update(history.terminals.get(day, set()))
+        if ended:
+            eligible = set(eligible) - ended
         if (
             not schedule
             or settings.frequency == "daily"
@@ -120,8 +121,8 @@ def build_schedule(
             # Exclusions take effect even between weekly rankings.
             selected = tuple(s for s in selected if s in eligible)
             schedule[day] = Selection(day, previous, selected)
-        for s, days in history.daily.items():
-            if day in days:
-                past[s].append(days[day])
+        # as_of is the prior close. Today's events affect tomorrow's ranking.
+        history.rebase(past, day)
+        history.complete(past, day, size)
         previous = day
     return schedule

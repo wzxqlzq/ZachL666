@@ -1,7 +1,11 @@
 """Prepare and audit all expected local trading slots before starting a simulation."""
 
 from dataclasses import dataclass, field, replace
+from collections import Counter
+from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta
+from hashlib import sha256
+import json
 from pathlib import Path
 
 import requests
@@ -11,6 +15,7 @@ from vnpy.trader.object import BarData
 
 from ..config import Config, PortfolioConfig
 from ..markets import Slot
+from .actions import Events, load_actions
 from .providers import (
     CsvHistory,
     EastmoneyIndex,
@@ -25,17 +30,52 @@ from .store import HistoryStore
 from .types import Request
 
 INDEX = {"CN": "CSI300", "HK": "HSI", "US": "SP500"}
+INDEX_NAMES = {*INDEX.values(), "NDX"}
 
 
 @dataclass
 class History:
-    daily: dict[str, dict[date, BarData]] = field(default_factory=dict)
+    daily: dict[str, Mapping[date, BarData]] = field(default_factory=dict)
     hourly: dict[str, dict[datetime, BarData]] = field(default_factory=dict)
     dividends: dict[tuple[str, date], float] = field(default_factory=dict)
     sessions: dict[date, list[Slot]] = field(default_factory=dict)
     quality: list[dict] = field(default_factory=list)
     index: dict[date, Quote] = field(default_factory=dict)
     daily_only: bool = False
+    governed: bool = False
+    actions: Events = field(default_factory=dict)
+    index_name: str = ""
+    pit: bool = False
+    terminals: dict[date, set[str]] = field(default_factory=dict)
+    liquidations: dict[date, dict[str, float]] = field(default_factory=dict)
+    settlements: dict[date, dict[str, tuple[float | None, str]]] = field(
+        default_factory=dict
+    )
+
+    def completed(self, size: int) -> dict[str, list[BarData]]:
+        """Each replay owns its window, including events during warm-up."""
+        start = min(self.sessions)
+        past = {
+            s: [days[d] for d in sorted(k for k in days if k < start)[-size:]]
+            if size
+            else []
+            for s, days in self.daily.items()
+        }
+        for d in sorted(self.actions):
+            if d < start:
+                self.rebase(past, d)
+        return past
+
+    def rebase(self, past: dict[str, list[BarData]], day: date) -> None:
+        for action in self.actions.get(day, []):
+            past[action.symbol] = [action.rebase(b) for b in past[action.symbol]]
+
+    def complete(self, past: dict[str, list[BarData]], day: date, size: int) -> None:
+        if size:
+            for s, bars in self.daily.items():
+                if day in bars:
+                    past[s].append(bars[day])
+                    del past[s][:-size]
 
     def execution_bar(self, symbol: str, stamp: datetime) -> BarData | None:
         """Resolve the current slot without duplicating daily history in memory."""
@@ -125,10 +165,15 @@ def update(
             notes.append(f"attempt {attempt + 1}: {e}")
             continue
         new: dict[datetime, Quote] = {}
+        name = (
+            source.host if isinstance(source, YahooHistory) else type(source).__name__
+        )
         for bar in fetched:
             if bar.stamp not in expected or not bar.valid():
                 notes.append(f"invalid {bar.stamp.isoformat()}")
                 continue
+            if bar.source == "legacy":
+                bar = replace(bar, source=name)
             if bar.stamp in new:
                 if new[bar.stamp] != bar:
                     raise ValueError(f"Conflicting quotes at {bar.stamp}")
@@ -168,6 +213,12 @@ def audit(
     warmup: int,
 ) -> dict:
     valid = {k for k, q in quotes.items() if k in expected and usable(req, q)}
+    states = Counter(q.quality for q in quotes.values())
+    conflicts = sum(n for state, n in states.items() if state.endswith("conflict"))
+    if conflicts:
+        notes = [*notes, f"跨源或周期差异 {conflicts} 条，保留原价"]
+    if states["reference_invalid"]:
+        notes = [*notes, "参考行情未通过校验"]
     missing = sorted(expected - valid)
     zero_volume = sum(k in quotes and quotes[k].volume == 0 for k in missing)
     if zero_volume:
@@ -185,11 +236,12 @@ def audit(
         issues.append("insufficient coverage")
     if any(q.split == 1 or not req.daily and q.split for q in quotes.values()):
         issues.append("unknown split ratio or non-daily split")
-    if req.daily and req.symbol not in INDEX.values():
-        zeros = sum(q.volume == 0 for q in quotes.values())
+    zeros = 0
+    if req.daily and req.symbol not in INDEX_NAMES:
+        zeros = sum(quotes[k].volume == 0 for k in valid)
         if zeros:
-            notes = [*notes, f"{zeros} 个零成交量日，不参与日线撮合"]
-    if req.symbol in INDEX.values() and min(expected) not in valid:
+            notes = [*notes, f"{zeros} 个零成交量日，不参与指标和日线撮合"]
+    if req.symbol in INDEX_NAMES and min(expected) not in valid:
         issues.append("missing first index open")
     return dict(
         market=req.rules.code,
@@ -197,9 +249,13 @@ def audit(
         interval=req.interval,
         expected=len(expected),
         valid=len(valid),
+        tradable=len(valid) - zeros if req.symbol not in INDEX_NAMES else "",
         coverage=coverage,
         longest_gap_days=longest,
         status="BLOCKED" if issues else ("WARN" if notes or missing else "OK"),
+        sources="; ".join(sorted({q.source for q in quotes.values()})),
+        quality_counts="; ".join(f"{k}:{v}" for k, v in sorted(states.items())),
+        conflicts=conflicts,
         notes="; ".join(issues + notes),
         missing="; ".join(d.isoformat() for d in missing),
         action="skip missing slots; carry last mark" if missing else "",
@@ -235,7 +291,10 @@ def prepare(
         sessions = {
             d: [Slot(v[0].start, v[-1].end, v[0].start)] for d, v in sessions.items()
         }
-    history = History(sessions=sessions, daily_only=daily_only)
+    governed = (root / "manifest.json").is_file()
+    if governed and (download or csv_root or refresh):
+        raise ValueError("Read-only governed release; update the raw cache and rebuild")
+    history = History(sessions=sessions, daily_only=daily_only, governed=governed)
     store = HistoryStore(root)
     labels = {
         (s.end if rules.code == "CN" else s.source_start): s.start
@@ -244,15 +303,50 @@ def prepare(
     }
     dates = [*before, *sessions]
     symbols = list(portfolio.lots)
+    release = json.loads((root / "manifest.json").read_text("utf8")) if governed else {}
+    schema = release.get("schema")
+    if schema == 4:
+        from .pit import prepare_pit
+
+        return prepare_pit(config, portfolio, root, history, dates, release)
+    if portfolio.terminal_policy != "strict":
+        raise ValueError("Terminal scenarios require a PIT release")
+    filename = f"{rules.code.lower()}_actions.csv"
+    dynamic = (root / filename).exists()
+    history.index_name = INDEX[rules.code]
+    if schema in (2, 3):
+        if (
+            not dynamic
+            or rules.code != {2: "CN", 3: "US"}[schema]
+            or release.get("events", {}).get(filename)
+            != sha256((root / filename).read_bytes()).hexdigest()
+        ):
+            raise ValueError("Wrong market or corporate action integrity check failed")
+        if schema == 2:
+            for symbol in symbols:
+                span = release["verified"].get(symbol)
+                if not span or max(sessions) > date.fromisoformat(span["last"]):
+                    raise ValueError(f"{symbol}: beyond verified corporate actions")
+        else:
+            if not daily_only or max(sessions) > date.fromisoformat(release["as_of"]):
+                raise ValueError(
+                    "NDX release only covers daily data through " + release["as_of"]
+                )
+            history.index_name = "NDX"
+        history.actions = load_actions(
+            root, set(symbols), dates[0], dates[-1], filename
+        )
+    elif dynamic:
+        raise ValueError("Corporate actions require a governed release")
     if config.raw.get("benchmarks"):
-        symbols.append(INDEX[rules.code])
+        symbols.append(history.index_name)
     first_entry: dict[str, date] = {}
     if portfolio.membership:
         for day in sessions:
             for symbol in portfolio.eligible(day):
                 first_entry.setdefault(symbol, day)
     for vt in symbols:
-        is_index = vt == INDEX[rules.code]
+        is_index = vt == history.index_name
         if portfolio.membership and not is_index and vt not in first_entry:
             history.daily[vt] = {}
             history.hourly[vt] = {}
@@ -300,6 +394,21 @@ def prepare(
                     req, labels={k: v for k, v in labels.items() if v in expected}
                 )
             quotes, notes = update(store, req, expected, provider, refresh, fallback)
+            if schema == 3:
+                flags = Counter(
+                    q.quality
+                    for q in quotes.values()
+                    if q.quality in {"price_watch", "nasdaq_only", "yahoo_only"}
+                )
+                if flags:
+                    notes.append(
+                        "价格差异或单源："
+                        + ", ".join(f"{k}={n}" for k, n in sorted(flags.items()))
+                    )
+                if not is_index and any(
+                    q.quality == "volume_watch" for q in quotes.values()
+                ):
+                    notes.append("存在量差，仅按日线价格策略验收")
             if suspended:
                 if any(
                     q.stamp.date() in suspended and q.volume > 0
@@ -318,10 +427,17 @@ def prepare(
             if is_index:
                 history.index = {q.stamp.date(): q for q in valid}
             elif req.daily:
+                if dynamic and any(
+                    q.dividend or (schema == 2 and q.split) or q.factor != 1
+                    for q in valid
+                ):
+                    raise ValueError(
+                        f"{vt}: adjusted quotes or duplicate cash events in raw release"
+                    )
                 history.daily[vt] = {
                     q.stamp.date(): as_bar(req, q)
                     for q in valid
-                    if q.stamp.date() not in suspended
+                    if q.stamp.date() not in suspended and q.volume > 0
                 }
                 if (
                     not daily_only

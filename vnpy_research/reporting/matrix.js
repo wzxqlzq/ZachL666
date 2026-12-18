@@ -75,7 +75,9 @@
     const links=document.createElement("div");
     links.className="links";
     const dir=r.market+"/"+r.combination+"/";
-    for (const [name,href] of Object.entries({"选股快照":r.market+"/selections_"+r.selector+".csv","信号":dir+"signals.csv","委托":dir+"orders.csv","交易":dir+"trades.csv","权益":dir+"equity_curve.csv"})) {
+    const files={"选股快照":r.market+"/selections_"+r.selector+".csv","信号":dir+"signals.csv","委托":dir+"orders.csv","交易":dir+"trades.csv","权益":dir+"equity_curve.csv"};
+    if (r.ledger) files["公司行为入账"]=dir+"entitlements.csv";
+    for (const [name,href] of Object.entries(files)) {
       const a=document.createElement("a");
       a.textContent=name+" ↓";
       a.href=href;
@@ -101,7 +103,7 @@
     el("pool").textContent=pool.symbols.length+" 只标的 · "+(n?n+" 期按日期生效的成分表":"固定样本回溯，存在幸存者偏差");
     const base=benchmarks[market.value];
     if (base) {
-      const idx={CSI300:"沪深300",HSI:"恒生指数",SP500:"标普500"}[base[0].index];
+      const idx={CSI300:"沪深300",HSI:"恒生指数",SP500:"标普500",NDX:"纳斯达克100"}[base[0].index];
       for (const [name,key,color] of [[idx,"index_nav","#555a66"],["期初等权","equal_weight_nav","#956930"]]){
         lines.push({name,x:base.map(b=>b.date),y:base.map(b=>b[key]),mode:"lines",line:{width:2,dash:"dot",color}});
       }

@@ -23,6 +23,10 @@ class Quote:
     dividend: float = 0.0
     # 0: no split; positive: new shares per old share; True: unknown ratio.
     split: float = 0.0
+    source: str = "legacy"
+    updated_at: str = ""
+    quality: str = "unverified"
+    factor: float = 1.0
 
     def valid(self) -> bool:
         return (
@@ -36,6 +40,7 @@ class Quote:
                     self.volume,
                     self.dividend,
                     self.split,
+                    self.factor,
                 )
             )
             and 0 < self.low <= min(self.open, self.close)
@@ -43,6 +48,7 @@ class Quote:
             and self.volume >= 0
             and self.dividend >= 0
             and self.split >= 0
+            and self.factor > 0
         )
 
 
@@ -315,5 +321,6 @@ class CsvHistory:
                     close=bar.close / scale,
                     volume=bar.volume * scale,
                     dividend=bar.dividend / scale,
+                    factor=1 / scale,
                 )
         return bars

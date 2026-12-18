@@ -4,6 +4,7 @@ from math import floor
 
 from ..config import PortfolioConfig
 from ..data import History, INDEX
+from ..portfolio import Account, Entitlements, Position
 
 
 def benchmarks(cfg: PortfolioConfig, history: History) -> list[dict]:
@@ -15,33 +16,61 @@ def benchmarks(cfg: PortfolioConfig, history: History) -> list[dict]:
     cost = (1 + cfg.execution.slippage_bps / 10000) * (
         1 + cfg.execution.commission_bps / 10000
     )
-    cash = cfg.initial_cash
-    shares: dict[str, int] = {}
-    marks: dict[str, float] = {}
+    account = Account(cfg.initial_cash)
+    book = Entitlements(account, history.actions)
     opening = last = history.index[first].open
     rows = []
+    ended: set[str] = set()
     for day in sorted(history.sessions):
         if day in history.index:
             last = history.index[day].close
+        book.open(day)
+        account.pay_dividends(day, history.dividends)
+        account.distribute(day, history.liquidations.get(day, {}))
+        if day in history.settlements:
+            account.settle(
+                history.sessions[day][0].start,
+                history.settlements[day],
+                cfg.terminal_policy,
+            )
+        ended.update(history.terminals.get(day, set()))
+        if history.pit and day in cfg.membership:
+            # Initial basket: drop any still-unfilled allocations on removal.
+            # Do not turn an initial suspension into an out-of-pool purchase.
+            eligible = set(cfg.eligible(day))
+            symbols = [s for s in symbols if s in account.positions or s in eligible]
         for s in symbols:
-            cash += shares.get(s, 0) * history.dividends.get((s, day), 0)
+            if s in ended:
+                continue
             bar = history.daily[s].get(day)
             if not bar or bar.volume <= 0:
                 continue
-            if s not in shares:
+            if s not in account.positions:
                 price = bar.open_price * cost
                 lot = cfg.lots[s]
-                shares[s] = floor(budget / price / lot) * lot
-                cash -= price * shares[s]
-            marks[s] = bar.close_price
-        equity = cash + sum(qty * marks[s] for s, qty in shares.items())
+                qty = floor(min(account.cash, budget) / price / lot) * lot
+                account.cash -= price * qty
+                account.positions[s] = Position(s, qty, bar.datetime, price, 0, 0)
+            account.marks[s] = bar.close_price
+        book.close(day)
         rows.append(
             dict(
                 date=str(day),
-                index=INDEX[cfg.rules.code],
+                index=history.index_name or INDEX[cfg.rules.code],
                 index_nav=last / opening,
-                equal_weight_nav=equity / cfg.initial_cash,
-                equal_weight_cash=cash,
+                equal_weight_nav=account.equity / cfg.initial_cash,
+                equal_weight_cash=account.cash,
+                **(
+                    {
+                        "terminal_events": ",".join(
+                            t["symbol"] + ":" + t["exit_reason"]
+                            for t in account.trades
+                            if t["exit_time"].date() == day
+                        )
+                    }
+                    if history.pit
+                    else {}
+                ),
             )
         )
     return rows

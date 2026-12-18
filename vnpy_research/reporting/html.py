@@ -91,6 +91,14 @@ def market_section(result: Result, history: History, stats: dict) -> str:
         )
     )
     daily = {p["time"].date(): p for p in acc.curve}
+    if history.pit:
+        parts.append(
+            f'<p class="hint">历史成分重建；终止对价策略：{result.config.terminal_policy}。zero/last_mark 为压力假设，不是实际清算回款。</p>'
+        )
+    elif history.index_name == "NDX":
+        parts.append(
+            '<p class="hint">纳斯达克100当前成分快照，非历史成分。拆股统一单位；现金股息按除息日税前入账。</p>'
+        )
     if history.index:
         parts.append(
             table(
@@ -323,7 +331,7 @@ def quality_section(quality: list[dict]) -> str:
     )
     parts.append(
         table(
-            "市场 标的 周期 预期 有效 覆盖率 连续缺失交易日 状态",
+            "市场 标的 周期 预期 有效 可交易 覆盖率 连续缺失交易日 跨源或周期差异 状态",
             (
                 [
                     q["market"],
@@ -331,8 +339,10 @@ def quality_section(quality: list[dict]) -> str:
                     q["interval"],
                     q["expected"],
                     q["valid"],
+                    q.get("tradable", "—"),
                     f"{q['coverage']:.2%}",
                     q["longest_gap_days"],
+                    q.get("conflicts", 0),
                     q["status"],
                 ]
                 for q in quality

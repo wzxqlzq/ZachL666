@@ -17,13 +17,20 @@ def summarize(result: Result) -> dict:
         raise ValueError("Cash/position/trade P&L reconciliation failed")
     daily = {p["time"].date(): p["equity"] for p in account.curve}
     levels = np.array([cfg.initial_cash, *daily.values()])
-    rates = np.diff(levels) / levels[:-1]
+    rates = np.divide(
+        np.diff(levels),
+        levels[:-1],
+        out=np.zeros(len(levels) - 1),
+        where=levels[:-1] != 0,
+    )
     std = float(np.std(rates, ddof=1)) if len(rates) > 1 else 0.0
     peak = cfg.initial_cash
     for point in account.curve:
         peak = max(peak, point["equity"])
         point["drawdown_pct"] = (point["equity"] / peak - 1) * 100
-        point["usage_pct"] = point["market_value"] / point["equity"] * 100
+        point["usage_pct"] = (
+            point["market_value"] / point["equity"] * 100 if point["equity"] else 0.0
+        )
     ratio = account.equity / cfg.initial_cash
     return dict(
         market=cfg.rules.code,

@@ -55,6 +55,21 @@ def example(
     return PortfolioConfig(rules, cash, lots, Execution(0, 0)), h
 
 
+def test_missing_tail_marks_position_without_signal_or_fill() -> None:
+    cfg, h = example("US", {US: 1})
+    h.governed = True
+    slots = h.sessions[DAY]
+    h.sessions = {DAY: slots}
+    del h.hourly[US][slots[-1].start]
+    h.daily[US][DAY] = bar(US, slots[0].start, 7.0)
+    result = replay(cfg, CFG, h)
+    assert len(result.orders) == len(result.signals) == 1
+    assert result.account.curve[-1]["close_only"] == US
+    assert result.account.curve[-1]["stale"] == ""
+    assert result.account.marks[US] == 7.0
+    assert result.account.curve[-2]["equity"] > result.account.curve[-1]["equity"]
+
+
 def test_golden_breakout_excludes_today_and_requires_full_history() -> None:
     _, h = example("CN", {CN: 100})
     s = h.sessions[DAY][0]

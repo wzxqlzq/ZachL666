@@ -107,6 +107,7 @@ class PortfolioConfig:
     execution: Execution
     membership: dict[date, tuple[str, ...]] = field(default_factory=dict)
     suspensions: dict[str, list[tuple[date, date]]] = field(default_factory=dict)
+    terminal_policy: str = "strict"
 
     def eligible(self, day: date) -> tuple[str, ...]:
         if not self.membership:
@@ -340,8 +341,13 @@ def parse_config(
             if symbol not in lots or any(a > b for a, b in ranges):
                 raise ValueError(f"Invalid suspension: {symbol}")
             suspensions[symbol] = ranges
+        policy = spec.get("terminal_policy", "strict")
+        if policy not in ("strict", "zero", "last_mark"):
+            raise ValueError("terminal_policy must be strict, zero or last_mark")
         markets.append(
-            PortfolioConfig(rules, cash, lots, execution, membership, suspensions)
+            PortfolioConfig(
+                rules, cash, lots, execution, membership, suspensions, policy
+            )
         )
     snapshot = {
         **raw,
@@ -356,6 +362,11 @@ def parse_config(
             "initial_cash": market.initial_cash,
             "symbols": list(market.lots),
             "lot_sizes": market.lots,
+            **(
+                {"terminal_policy": market.terminal_policy}
+                if market.terminal_policy != "strict"
+                else {}
+            ),
             "execution": asdict(market.execution),
             "membership": {str(d): list(v) for d, v in market.membership.items()},
             "suspensions": {

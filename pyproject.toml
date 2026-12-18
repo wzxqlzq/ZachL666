@@ -49,9 +49,11 @@ vnpy-research = "vnpy_research.cli:main"
 
 [project.optional-dependencies]
 research = [
+    "mini-racer>=0.12",
     "python-calamine>=0.4",
     "polars>=1.26.0",
     "duckdb>=1.2",
+    "PyYAML>=6",
     "exchange-calendars>=4.13",
     "tzdata>=2025.1",
 ]
@@ -92,7 +94,7 @@ packages = ["vnpy", "vnpy_ashare", "vnpy_research"]
 include-package-data = true
 
 [tool.hatch.build.targets.sdist]
-include = ["vnpy*", "vnpy_ashare*", "examples/ashare_turtle*", "examples/turtle_global.json", "examples/strategy_matrix.json", "examples/long_daily.json", "examples/long_hourly.json"]
+include = ["vnpy*", "vnpy_ashare*", "examples/ashare_turtle*", "examples/turtle_global.json", "examples/strategy_matrix.json", "examples/long_daily.json", "examples/long_hourly.json", "examples/cn_adjusted.json", "examples/us_ndx_daily.json", "examples/pit_daily.json"]
 
 [tool.hatch.build.hooks.custom]
 path = "vnpy/trader/locale/build_hook.py"
@@ -131,12 +133,13 @@ warn_no_return = true
 [[tool.mypy.overrides]]
 module = [
     "polars",
+    "yaml",
     "exchange_calendars",
     "plotly.*",
     "lightgbm",
     "hatchling.*",
     "qrcode",
-    "akshare",
+    "akshare.*",
     "vnpy_sqlite",
     "peewee",
 ]

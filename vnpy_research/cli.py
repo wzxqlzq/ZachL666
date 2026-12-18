@@ -1,6 +1,7 @@
 """Command line entry points. Backtest is intentionally network-free."""
 
 import argparse
+import json
 from datetime import datetime
 from pathlib import Path
 import sys
@@ -11,6 +12,7 @@ from .batch import Run, compare, run_market
 from .config import Config, load_config
 from .data import prepare
 from .engine import replay
+from .portfolio import UnresolvedTerminal
 from .reporting import export_market, write_csv, write_json
 from .reporting.html import render
 from .reporting.matrix import render_matrix
@@ -29,6 +31,26 @@ def execute(
     )
     directory.mkdir(parents=True)
     write_json(directory / "config.json", config.raw)
+    manifest = data / "manifest.json"
+    if manifest.is_file():
+        from .governance.build import hashes
+
+        release = json.loads(manifest.read_text(encoding="utf8"))
+        schema = release.get("schema")
+        if schema == 4:
+            from .data.pit import verify
+
+            verify(data, release)
+        elif schema not in (1, 2, 3) or release["partitions"] != hashes(
+            data, "*/*/*/*.parquet"
+        ):
+            raise ValueError("Governed cache integrity check failed")
+        events = hashes(data, "*_actions.csv")
+        if (schema in (2, 3) and (not events or events != release.get("events"))) or (
+            schema == 1 and events
+        ):
+            raise ValueError("Corporate action integrity check failed")
+        write_json(directory / "data_release.json", release)
     results = []
     runs: list[Run] = []
     quality = []
@@ -50,6 +72,7 @@ def execute(
                     interval="-",
                     expected=0,
                     valid=0,
+                    tradable=0,
                     coverage=0,
                     longest_gap_days=0,
                     status="BLOCKED",
@@ -57,6 +80,9 @@ def execute(
                     missing="",
                     action="check source or supply CSV",
                     splits="",
+                    sources="",
+                    quality_counts="",
+                    conflicts=0,
                 )
             )
             print(f"{code} 无法加载：{exc}", file=sys.stderr)
@@ -69,12 +95,26 @@ def execute(
                 )
         if history.blocked or command == "download":
             continue
-        if config.batch:
-            runs.extend(run_market(directory, config, market, history))
+        try:
+            if config.batch:
+                runs.extend(run_market(directory, config, market, history))
+                continue
+            result = replay(market, config.strategy, history)
+            curve = benchmarks(market, history)
+        except UnresolvedTerminal as exc:
+            quality.append(
+                dict(
+                    history.quality[0],
+                    symbol="*",
+                    status="BLOCKED",
+                    notes=str(exc),
+                    missing="",
+                    action="verify terminal consideration",
+                )
+            )
+            print(f"{code} 终止对价未核准：{exc}", file=sys.stderr)
             continue
-        result = replay(market, config.strategy, history)
         summary = summarize(result)
-        curve = benchmarks(market, history)
         summary.update(relative(summary, curve))
         export_market(directory / code, result, summary)
         if curve:
@@ -97,13 +137,17 @@ def execute(
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["govern"]:
+        from .governance import main as govern_main
+
+        return govern_main(sys.argv[2:])
     if sys.argv[1:2] == ["universe"]:
         from .universe import main as universe_main
 
         return universe_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         prog="vnpy-research",
-        description="三市场单策略与组合批量回测；下载成分表请使用 vnpy-research universe --help",
+        description="三市场策略回测；成分表见 vnpy-research universe --help，行情治理见 vnpy-research govern --help",
     )
     parser.add_argument("command", choices=("download", "backtest", "run"))
     parser.add_argument("--config", required=True, type=Path)

@@ -1,0 +1,23 @@
+{
+  "name": "pit_daily",
+  "interval": "1d",
+  "start": "2017-01-03",
+  "end": "2026-12-16",
+  "benchmarks": true,
+  "markets": {
+    "CN": {
+      "initial_cash": 10000000,
+      "currency": "CNY",
+      "universe_csv": "../research_data/pit_cn_us_20261216/CN_membership.csv",
+      "terminal_policy": "zero"
+    },
+    "US": {
+      "initial_cash": 1000000,
+      "currency": "USD",
+      "universe_csv": "../research_data/pit_cn_us_20261216/US_membership.csv",
+      "terminal_policy": "strict"
+    }
+  },
+  "selectors": {"weekly": {"name": "momentum", "frequency": "weekly", "lookback": 20, "top_n": 10}},
+  "strategies": {"turtle": {"name": "turtle"}}
+}
