@@ -1,0 +1,4 @@
+benchmarks/*.csv -text whitespace=cr-at-eol
+benchmarks/*.json -text
+manifests/*.json -text
+releases/*.zip binary

@@ -1,0 +1,69 @@
+{
+  "name": "cn_adjusted",
+  "interval": "1d",
+  "start": "2016-12-17",
+  "end": "2026-12-16",
+  "benchmarks": true,
+  "markets": {
+    "CN": {
+      "initial_cash": 1000000,
+      "currency": "CNY",
+      "suspensions": {
+        "601088.SSE": [
+          [
+            "2025-08-04",
+            "2025-08-15"
+          ]
+        ]
+      },
+      "symbols": [
+        "600519.SSE",
+        "600036.SSE",
+        "000333.SZSE",
+        "601318.SSE",
+        "600000.SSE",
+        "601398.SSE",
+        "600900.SSE",
+        "600887.SSE",
+        "601088.SSE",
+        "600030.SSE",
+        "600028.SSE",
+        "601857.SSE"
+      ]
+    }
+  },
+  "selectors": {
+    "all": {
+      "name": "fixed"
+    },
+    "mom20": {
+      "name": "momentum",
+      "lookback": 20,
+      "top_n": 2,
+      "frequency": "weekly"
+    },
+    "trend": {
+      "name": "trend",
+      "fast": 20,
+      "slow": 60,
+      "frequency": "daily"
+    }
+  },
+  "strategies": {
+    "turtle": {
+      "name": "turtle",
+      "entry_window": 55,
+      "exit_window": 20
+    },
+    "ma10_30": {
+      "name": "dual_ma",
+      "fast": 10,
+      "slow": 30
+    }
+  },
+  "execution": {
+    "commission_bps": 5,
+    "slippage_bps": 5,
+    "fill_model": "next_bar_open"
+  }
+}

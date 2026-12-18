@@ -1,9 +1,0 @@
-﻿symbol,name,status,entry_signal_date,entry_date,entry_price,shares,entry_reason,exit_signal_date,exit_date,exit_price,exit_reason,gross_pnl,net_pnl,return_pct,holding_days,total_commission,latest_date,latest_price
-600909.SH,华安证券,CLOSED,2023-02-01,2023-02-02,4.9500,48300,Breakout above 55-day high 4.81,2023-02-02,2023-02-03,4.7300,Hit fixed stop loss 4.74,-10626.0000,-10626.0000,-0.044444,1,0.0000,,
-600909.SH,华安证券,CLOSED,2023-07-28,2023-07-31,5.2200,70600,Breakout above 55-day high 4.84,2023-08-21,2023-08-22,5.0500,Hit fixed stop loss 5.08,-12002.0000,-12002.0000,-0.032567,22,0.0000,,
-600909.SH,华安证券,CLOSED,2024-04-29,2024-04-30,4.6400,44200,Breakout above 55-day high 4.62,2024-05-24,2024-05-27,4.4000,Hit fixed stop loss 4.42,-10608.0000,-10608.0000,-0.051724,27,0.0000,,
-600909.SH,华安证券,CLOSED,2024-09-25,2024-09-26,4.5400,44500,Breakout above 55-day high 4.57,2024-12-31,2025-01-02,5.9100,Breakdown below 20-day low 5.95,60965.0000,60965.0000,0.301762,98,0.0000,,
-600909.SH,华安证券,CLOSED,2025-06-25,2025-06-26,5.8800,52100,Breakout above 55-day high 5.66,2025-09-23,2025-09-24,6.0300,Breakdown below 20-day low 6.08,7815.0000,7815.0000,0.025510,90,0.0000,,
-600909.SH,华安证券,CLOSED,2025-10-29,2025-10-30,6.7600,39600,Breakout above 55-day high 6.76,2025-11-21,2025-11-24,6.3300,Breakdown below 20-day low 6.29; Hit fixed stop loss 6.50,-17028.0000,-17028.0000,-0.063609,25,0.0000,,
-600909.SH,华安证券,CLOSED,2026-01-06,2026-01-07,7.5200,35100,Breakout above 55-day high 6.97,2026-01-08,2026-01-09,7.1000,Hit fixed stop loss 7.23,-14742.0000,-14742.0000,-0.055851,2,0.0000,,
-600909.SH,华安证券,OPEN,2026-05-20,2026-05-21,6.9300,32100,Breakout above 55-day high 6.49,,,,,,,0.763348,41,0.0000,2026-07-01,12.2200

@@ -1,41 +1,57 @@
-# Python cache
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Virtual environments
+# Python
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
 .venv/
-venv/
-frontend/node_modules/
-frontend/dist/
 
-# Local secrets and config
+# Jupyter
+.ipynb_checkpoints
+
+# IDE
+.vscode
+.idea
+*.wpr
+*.wpu
+.vs
+x64
+
+# Temp
+build
+dist
+*.local
+
+# VeighNa
+.vntrader
+
+# Visual Studio intermediate files
+*.exp
+*.iobj
+*.ipdb
+*.pdb
+
+# Documents
+_build
+_static
+_templates
+
+# Misc
+.DS_Store
+*.mo
+
+# Alpha
+lab/
+/.mypy_cache
+
+# Local research datasets and run artifacts
+/research_data/
+/results/
 .env
-config.json
-portfolio.json
-
-# Runtime output
-logs/
-orders/
-state/
-selection_results/
-
-# Test scratch directories
-test_tmp/
-test_tmp_commit_*/
-test_tmp_backtest/
-test_tmp_selector_strategy/
-
-# Offline data sync scratch files
-data/offline/sync_failures.csv
-
-# Generated backtest and research data
-backtests/full_system_current4y/
-backtests/selector_strategy_compare_current4y/
-backtests/selector_strategy_compare_smoke/
-backtests/selector_strategy_pit_10y_historical_mc/
-data/offline/historical_market_caps/
-data/offline/historical_market_caps_test/
-data/offline/historical_market_caps_ever_large_20b.txt
-data/offline/historical_market_caps_ever_large_20b_universe.csv
-data/offline_10y/
+/portfolio.json
+/config.json
+/data/
+/logs/
+/selection_results/
+/backtests/
+/test_tmp*/
+/frontend/node_modules/

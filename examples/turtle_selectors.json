@@ -1,0 +1,72 @@
+{
+  "name": "turtle_selectors",
+  "interval": "1d",
+  "start": "2017-01-03",
+  "end": "2026-12-16",
+  "benchmarks": true,
+  "markets": {
+    "CN": {
+      "initial_cash": 10000000,
+      "currency": "CNY",
+      "universe_csv": "../research_data/pit_cn_us_20261216/CN_membership.csv",
+      "terminal_policy": "zero"
+    },
+    "US": {
+      "initial_cash": 1000000,
+      "currency": "USD",
+      "universe_csv": "../research_data/pit_cn_us_20261216/US_membership.csv",
+      "terminal_policy": "strict"
+    }
+  },
+  "selectors": {
+    "mom20": {
+      "name": "momentum",
+      "frequency": "weekly",
+      "lookback": 20,
+      "top_n": 10
+    },
+    "mom60": {
+      "name": "momentum",
+      "frequency": "weekly",
+      "lookback": 60,
+      "top_n": 10
+    },
+    "lowvol20": {
+      "name": "low_volatility",
+      "frequency": "weekly",
+      "lookback": 20,
+      "top_n": 10
+    },
+    "near55": {
+      "name": "near_high",
+      "frequency": "weekly",
+      "lookback": 55,
+      "top_n": 10
+    },
+    "trend": {
+      "name": "trend",
+      "frequency": "weekly",
+      "fast": 50,
+      "slow": 120
+    },
+    "all": {
+      "name": "fixed",
+      "frequency": "weekly"
+    }
+  },
+  "strategies": {
+    "turtle": {
+      "name": "turtle",
+      "entry_window": 55,
+      "exit_window": 20,
+      "atr_window": 20,
+      "risk_per_trade": 0.01,
+      "stop_atr_multiple": 2
+    }
+  },
+  "execution": {
+    "commission_bps": 5,
+    "slippage_bps": 5,
+    "fill_model": "next_bar_open"
+  }
+}

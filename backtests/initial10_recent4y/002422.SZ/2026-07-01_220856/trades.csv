@@ -1,9 +1,0 @@
-﻿symbol,name,status,entry_signal_date,entry_date,entry_price,shares,entry_reason,exit_signal_date,exit_date,exit_price,exit_reason,gross_pnl,net_pnl,return_pct,holding_days,total_commission,latest_date,latest_price
-002422.SZ,科伦药业,CLOSED,2022-10-14,2022-10-17,21.9400,5800,Breakout above 55-day high 20.32,2022-12-15,2022-12-16,20.0100,Breakdown below 20-day low 20.19; Hit fixed stop loss 20.22,-11194.0000,-11194.0000,-0.087967,60,0.0000,,
-002422.SZ,科伦药业,CLOSED,2022-12-29,2022-12-30,23.7700,5400,Breakout above 55-day high 23.49,2023-03-08,2023-03-09,24.8800,Breakdown below 20-day low 25.01,5994.0000,5994.0000,0.046698,69,0.0000,,
-002422.SZ,科伦药业,CLOSED,2023-05-26,2023-05-29,30.7500,4800,Breakout above 55-day high 30.80,2023-06-01,2023-06-02,28.8900,Hit fixed stop loss 28.71,-8928.0000,-8928.0000,-0.060488,4,0.0000,,
-002422.SZ,科伦药业,CLOSED,2024-03-14,2024-03-15,27.8300,4900,Breakout above 55-day high 27.43,2024-06-19,2024-06-20,29.9600,Breakdown below 20-day low 30.11,10437.0000,10437.0000,0.076536,97,0.0000,,
-002422.SZ,科伦药业,CLOSED,2024-10-08,2024-10-09,32.8500,3800,Breakout above 55-day high 31.64,2024-11-14,2024-11-15,29.5600,Breakdown below 20-day low 30.41; Hit fixed stop loss 30.27,-12502.0000,-12502.0000,-0.100152,37,0.0000,,
-002422.SZ,科伦药业,CLOSED,2025-03-28,2025-03-31,31.4000,4800,Breakout above 55-day high 31.37,2025-06-19,2025-06-20,34.0500,Breakdown below 20-day low 34.26,12720.0000,12720.0000,0.084395,81,0.0000,,
-002422.SZ,科伦药业,CLOSED,2025-09-01,2025-09-02,39.5200,3900,Breakout above 55-day high 38.62,2025-09-11,2025-09-12,36.5500,Hit fixed stop loss 37.00,-11583.0000,-11583.0000,-0.075152,10,0.0000,,
-002422.SZ,科伦药业,CLOSED,2026-03-20,2026-03-23,33.5100,4400,Breakout above 55-day high 33.82,2026-04-28,2026-04-29,32.1300,Breakdown below 20-day low 32.33,-6072.0000,-6072.0000,-0.041182,37,0.0000,,

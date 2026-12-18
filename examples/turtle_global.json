@@ -1,0 +1,36 @@
+{
+  "name": "turtle_global",
+  "lookback_months": 6,
+  "interval": "1h",
+  "markets": {
+    "CN": {
+      "initial_cash": 1000000,
+      "currency": "CNY",
+      "symbols": ["600519.SSE", "600036.SSE", "000333.SZSE"]
+    },
+    "HK": {
+      "initial_cash": 1000000,
+      "currency": "HKD",
+      "symbols": ["00700.SEHK", "09988.SEHK", "00941.SEHK"],
+      "lot_sizes": {"00700.SEHK": 100, "09988.SEHK": 100, "00941.SEHK": 500}
+    },
+    "US": {
+      "initial_cash": 1000000,
+      "currency": "USD",
+      "symbols": ["AAPL.NASDAQ", "MSFT.NASDAQ", "NVDA.NASDAQ"]
+    }
+  },
+  "strategy": {
+    "name": "turtle",
+    "entry_window": 55,
+    "exit_window": 20,
+    "atr_window": 20,
+    "risk_per_trade": 0.01,
+    "stop_atr_multiple": 2
+  },
+  "execution": {
+    "commission_bps": 5,
+    "slippage_bps": 5,
+    "fill_model": "next_bar_open"
+  }
+}

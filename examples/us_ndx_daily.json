@@ -1,0 +1,18 @@
+{
+  "name": "us_ndx_daily",
+  "interval": "1d",
+  "start": "2018-01-02",
+  "end": "2026-12-16",
+  "benchmarks": true,
+  "markets": {
+    "US": {
+      "initial_cash": 100000,
+      "currency": "USD",
+      "symbols": [
+        "AAPL.NASDAQ", "AMZN.NASDAQ", "AVGO.NASDAQ",
+        "COST.NASDAQ", "GOOGL.NASDAQ", "MSFT.NASDAQ", "NVDA.NASDAQ"
+      ]
+    }
+  },
+  "strategy": {"name": "turtle"}
+}

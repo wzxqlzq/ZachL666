@@ -1,8 +1,0 @@
-﻿symbol,name,status,entry_signal_date,entry_date,entry_price,shares,entry_reason,exit_signal_date,exit_date,exit_price,exit_reason,gross_pnl,net_pnl,return_pct,holding_days,total_commission,latest_date,latest_price
-300308.SZ,中际旭创,CLOSED,2023-02-03,2023-02-06,20.5800,10000,Breakout above 55-day high 19.68,2023-03-15,2023-03-16,21.0800,Breakdown below 20-day low 21.47,5000.0000,5000.0000,0.024295,38,0.0000,,
-300308.SZ,中际旭创,CLOSED,2023-03-22,2023-03-23,30.5200,4600,Breakout above 55-day high 24.78,2023-07-20,2023-07-21,91.1900,Breakdown below 20-day low 93.31,279082.0000,279082.0000,1.987877,120,0.0000,,
-300308.SZ,中际旭创,CLOSED,2023-12-11,2023-12-12,84.0900,1600,Breakout above 55-day high 83.93,2023-12-20,2023-12-21,75.5300,Hit fixed stop loss 76.36,-13696.0000,-13696.0000,-0.101796,9,0.0000,,
-300308.SZ,中际旭创,CLOSED,2024-02-06,2024-02-07,86.2300,1200,Breakout above 55-day high 85.08,2024-05-28,2024-05-29,116.3300,Breakdown below 20-day low 115.10,36120.0000,36120.0000,0.349066,112,0.0000,,
-300308.SZ,中际旭创,CLOSED,2024-06-14,2024-06-17,139.1000,1000,Breakout above 55-day high 136.36,2024-07-23,2024-07-24,127.6100,Breakdown below 20-day low 130.24,-11490.0000,-11490.0000,-0.082602,37,0.0000,,
-300308.SZ,中际旭创,CLOSED,2024-10-08,2024-10-09,173.2100,900,Breakout above 55-day high 153.60,2024-10-11,2024-10-14,157.1000,Hit fixed stop loss 159.45,-14499.0000,-14499.0000,-0.093008,5,0.0000,,
-300308.SZ,中际旭创,OPEN,2025-06-12,2025-06-13,112.6100,1600,Breakout above 55-day high 109.26,,,,,,,9.862002,383,0.0000,2026-07-01,1223.1700
