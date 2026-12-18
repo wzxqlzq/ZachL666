@@ -1,0 +1,72 @@
+{
+  "schema": 4,
+  "markets": {
+    "CN": {
+      "index": "CSI300",
+      "first": "2017-01-01",
+      "last": "2026-12-16",
+      "reviews": 25,
+      "securities": 636,
+      "final_members": 300,
+      "ended": 20,
+      "cash_mergers": 0,
+      "modeled": 6,
+      "periods": 705,
+      "sessions": 2417,
+      "member_days": 725100,
+      "coverage": {
+        "suspended": 7215,
+        "quarantine": 1,
+        "traded": 717884
+      },
+      "outside_final_days": 252922
+    },
+    "US": {
+      "index": "NDX",
+      "first": "2017-01-01",
+      "last": "2026-12-16",
+      "reviews": 59,
+      "securities": 192,
+      "final_members": 101,
+      "ended": 26,
+      "cash_mergers": 8,
+      "modeled": 26,
+      "periods": 205,
+      "sessions": 2503,
+      "member_days": 255598,
+      "coverage": {
+        "matched": 230227,
+        "basis_watch": 8213,
+        "volume_watch": 10359,
+        "price_watch": 2833,
+        "single": 3930,
+        "missing": 20,
+        "terminal": 16
+      },
+      "outside_final_days": 83369
+    }
+  },
+  "files": {
+    "CN.parquet": "3cb95669f95af62c9b50e2db7c4e0af6148e10d370af32df91962a90e0f2031a",
+    "CN_changes.csv": "24a2e4ee8e27fbcfa81885667d9ea0f81b79902926344c48780bbca9ef2603b1",
+    "CN_gaps.csv": "98e2c95f349ea53a0c3c7ced53a9e78caa154dbe15aa7b3f8f59d6cf1a51ee98",
+    "CN_intervals.csv": "3d84326594435d24be011ef477aa31101105b19a702cc48b4692dde41cc8d060",
+    "CN_membership.csv": "ae0ba4afd4fc3367f2890737aaa5a4b751e9f0094a6102467e8847e27b442123",
+    "CN_review.csv": "ad4d170979b843de0e8e950760e22e138002e122d5517b6df8c4c2c3b036b34c",
+    "CN_securities.csv": "77d45275b39345fb911f112e6275cf864682a93a6658c00ba6ad80044ff91dd5",
+    "CN_sessions.csv": "3af45d7cef3f5cb007d00ddc984fa2e225884006febf15d0041e1a2f7ceda929",
+    "US.parquet": "111d49ffa32bd86e405075e9bf91d9a27f590049f8fafc3769ce35b8c825b02a",
+    "US_changes.csv": "bd7a8893fd3f3a204c0113e6378076dac9e05ec3295c243bc75345274d6be2c5",
+    "US_gaps.csv": "71dd9f347302216bbe486791ac0c746a9a55e4d757f8532985a4227769e636ac",
+    "US_intervals.csv": "2acd9488fae8aef2ca177ccb272601d40c2fa981f7286f6c3314737ebd2f01c4",
+    "US_liquidations.csv": "b5d466286fc788925b0b782f974499fed2bdf7e4beb814784e3d871396c3b2f4",
+    "US_membership.csv": "82ea1bc0ec127a9ca981a18bcca921668bd8eff07e640480ac7a1e6894cb2c88",
+    "US_review.csv": "105ab7603365467958c197e66aed11aa52441daab1accb8cfbeddfd7c1ee278b",
+    "US_securities.csv": "2fb1fefe0652089a89a5f1e4d0d6ec97c1894ae0df0d51685f713dd42da39637",
+    "US_sessions.csv": "db8d79c0ee0fa01bb76f9b0e2c7903ed7f84e76af549a717a4694569f628f9b6",
+    "cn_actions.csv": "303581498de1114b48b03214de4173186f5c4a45fca6b27f360cbf593ecd6633",
+    "index_check.csv": "7e0b3a5c58dbeb5edd220d7dc7161770e733d19a02c61799e1adcf5c92362059",
+    "inputs.json": "96ec89be1a42136c8b913dc4138674e69adefb3a7b05793454886c70b8d94a36",
+    "us_actions.csv": "48d1ad7704575dd3ee205b754c6eb905fc7a1239d89affb00574f03796b2ddb7"
+  }
+}

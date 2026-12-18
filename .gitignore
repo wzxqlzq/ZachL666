@@ -46,3 +46,12 @@ lab/
 # Local research datasets and run artifacts
 /research_data/
 /results/
+.env
+/portfolio.json
+/config.json
+/data/
+/logs/
+/selection_results/
+/backtests/
+/test_tmp*/
+/frontend/node_modules/

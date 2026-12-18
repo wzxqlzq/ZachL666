@@ -51,7 +51,31 @@ vnpy-research govern compare --pair results/long_daily/原运行ID results/gover
 python -m vnpy_research backtest --config examples/pit_daily.json --data-dir research_data/pit_cn_us_20261216 --output-dir results/pit_cn_us_20261216
 ```
 
-示例中美股使用严格结算，A 股对未知终止回收额显式采用归零情景。**归零是压力测试，不是已证实的清算结果。** 详见 [数据来源、重建与验收](PIT.md)。数据文件在本地，不随代码分发。下方 v3 是旧的固定名单版本。
+示例中美股使用严格结算，A 股对未知终止回收额显式采用归零情景。**归零是压力测试，不是已证实的清算结果。** 详见 [数据来源、重建与验收](PIT.md)。本地提交含[研究压缩包及恢复说明](../datasets/README.md)，原始数据库另行归档。下方 v3 是旧的固定名单版本。
+
+## 美股原始资料归档（2026-12-18）
+
+独立目录 `research_data/us_raw_20261218/` 保存下载时的源文件。**不作为 backtest 的 --data-dir**。它与上面的 v4 动态成分库及 `pit-weekly-v1` 随机基准互不覆盖。文件只保存在本机，迁移时须连同 manifest.json 一起备份。
+
+本次 7,020 个输入文件的清单 SHA-256 为 `48325a0a09f1f7334edf4f9aa9d1a3800748b0c4504790636a850f9e7dac1529`。恢复该版本时先比对清单指纹，再执行下方 verify。只用于本地研究，未核实所有源的再分发权限。
+
+| 路径 | 来源与口径 |
+|---|---|
+| `history/*.parquet` | [us-stocks-daily-all](https://huggingface.co/datasets/younginpiniti/us-stocks-daily-all)，首段 train 与 114 个历史分片。价格表现接近复权序列，不作为原始成交价，不能再叠加现金分红。 |
+| `yahoo/*.parquet` | [AmirTrader/YahooFinance](https://huggingface.co/datasets/AmirTrader/YahooFinance)，按文件名识别代码，保留 close 和 adj_close 两列。close 也可能已按拆股调整。 |
+| `all_sp500_prices_2000_2024_delisted_include.csv` | [FINSABER](https://huggingface.co/datasets/finsaber-team/FINSABER-reproduce)，包含部分历史退出证券；不代表完整历史成分或全市场退市库。 |
+| `nasdaqtraded.txt` | [Nasdaq Trader](https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt) 当日证券目录，不能反推历史上市资格。 |
+| `delisted_companies.csv` | [Quotelinks](https://www.quotelinks.com/delisted-stocks-report.html) 大型公司退市事件线索（[研究字段 CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），不等于最终结算条款。 |
+
+```bash
+# 离线核验、生成独立报告（输出须为新目录）
+python -m vnpy_research.governance.us_raw verify --root research_data/us_raw_20261218
+python -m vnpy_research.governance.us_raw audit --root research_data/us_raw_20261218 --output results/us_raw_audit_01
+# 仅需联网重新取得公开数据时使用。中断可在同目录续传，不覆盖已冻结目录。
+python -m vnpy_research.governance.us_raw fetch --root research_data/us_raw_new
+```
+
+三份价格档案固定上游版本和校验值；证券目录和退市事件为动态文件，重新下载不能还原旧快照。用 `summary.json` 查汇总，`quality.csv` 查每个代码的起止日期、重复日、价格和成交量异常，`coverage.csv` 查原始代码在各源的最后日期。仅按代码原样对照，不推断代码复用、改名、证券类型及存续期间。2025 年首尾交易日端点收益对比只使用两天均有正成交量和正价格的交集；相近不证明各源独立或已通过全历史价格验收。
 
 ## 美股离线日线：纳斯达克 100（2026-12-16 快照）
 
@@ -177,7 +201,7 @@ python -m vnpy_research.random_control --config examples/turtle_selectors.json \
 
 ### 固定选股基准 pit-weekly-v1
 
-今后比较选股时直接使用这一版随机样本，**不重新抽股**。保留 `research_data/pit_cn_us_20261216/` 和 `research_data/random_pit_weekly_v1/`。这两个目录均不进入 Git。换机器时复制原 PIT 发布包，将备份 `random_pit_weekly_v1.zip` 解压到 `research_data/`，确认基准目录下直接有 `manifest.json`。
+今后比较选股时直接使用这一版随机样本，**不重新抽股**。在仓库根目录运行 `python -m vnpy_research.datasets init`，将本地版本化的两个压缩包恢复到 `research_data/pit_cn_us_20261216/` 和 `research_data/random_pit_weekly_v1/`。日常用 `python -m vnpy_research.datasets verify` 离线核验。
 
 ```bash
 python -m vnpy_research.breadth evaluate --config examples/turtle_selectors.json \

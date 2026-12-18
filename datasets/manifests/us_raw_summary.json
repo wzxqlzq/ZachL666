@@ -1,0 +1,91 @@
+{
+  "manifest_sha256": "48325a0a09f1f7334edf4f9aa9d1a3800748b0c4504790636a850f9e7dac1529",
+  "sources": {
+    "history": "https://huggingface.co/datasets/younginpiniti/us-stocks-daily-all/tree/eba2f6386da3583e157f90ee821df7c71c5bdf63",
+    "yahoo": "https://huggingface.co/datasets/AmirTrader/YahooFinance/tree/5ea2057ac7382186ad3828232598d69445094508",
+    "sp500": "https://huggingface.co/datasets/finsaber-team/FINSABER-reproduce/resolve/ba3a6907a29027b1f40da3381f3bc834e08e99a6/data/price/all_sp500_prices_2000_2024_delisted_include.csv",
+    "directory": "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt",
+    "delisted": "https://raw.githubusercontent.com/quotelinks/us-delisted-companies/main/delisted_companies.csv"
+  },
+  "stats": {
+    "history": {
+      "symbols": 5892,
+      "first_day": "1962-01-02",
+      "last_day": "2026-03-11",
+      "bars": 24837126,
+      "duplicates": 0,
+      "invalid_keys": 0,
+      "invalid_ohlc": 12120,
+      "invalid_volume": 0,
+      "zero_volume": 952997
+    },
+    "yahoo": {
+      "symbols": 6892,
+      "first_day": "2019-09-05",
+      "last_day": "2026-12-17",
+      "bars": 9450476,
+      "duplicates": 0,
+      "invalid_keys": 0,
+      "invalid_ohlc": 197,
+      "invalid_volume": 0,
+      "zero_volume": 243316
+    },
+    "sp500": {
+      "symbols": 1017,
+      "first_day": "2000-01-03",
+      "last_day": "2024-12-31",
+      "bars": 4736109,
+      "duplicates": 0,
+      "invalid_keys": 0,
+      "invalid_ohlc": 16,
+      "invalid_volume": 0,
+      "zero_volume": 85792
+    },
+    "2025_endpoint_returns": {
+      "tickers": 4925,
+      "close_within_0_5pp": 2757,
+      "adj_close_within_0_5pp": 4906
+    },
+    "reference": {
+      "delisting_events": 473,
+      "directory_non_test": 13270,
+      "non_etf": 7389,
+      "exchanges": {
+        "A": {
+          "non_etf": 307,
+          "yahoo_exact": 268,
+          "historical_exact": 270
+        },
+        "F": {
+          "non_etf": 14,
+          "yahoo_exact": 11,
+          "historical_exact": 11
+        },
+        "N": {
+          "non_etf": 2771,
+          "yahoo_exact": 2213,
+          "historical_exact": 2284
+        },
+        "P": {
+          "non_etf": 13,
+          "yahoo_exact": 3,
+          "historical_exact": 3
+        },
+        "Q": {
+          "non_etf": 4280,
+          "yahoo_exact": 3776,
+          "historical_exact": 3818
+        },
+        "Z": {
+          "non_etf": 4,
+          "yahoo_exact": 1,
+          "historical_exact": 1
+        }
+      },
+      "distinct_labels": 7731,
+      "yahoo_history_intersection": 5436,
+      "only_sp500": 383,
+      "latest_yahoo": 6621
+    }
+  }
+}

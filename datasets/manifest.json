@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-16",
+  "baseline": "pit-weekly-v1",
+  "packages": {
+    "pit_cn_us_20261216": "f3fea19942cbfaff7ee15df840b554951e0a86fc3e03ff800aeb6cafb26c9b47",
+    "random_pit_weekly_v1": "b4cb93f0c64a92c6b619bcec2e30771999721231bedbb6f22e1c5ab2a2b04756"
+  },
+  "sha256": {
+    "releases/pit_cn_us_20261216.zip": "a7b2882e18e474cb003e8b87bada36f95a0ab7baf825c998c197a2535a4ac95b",
+    "releases/random_pit_weekly_v1.zip": "496324179ea16b19027ff747695d53c7874e398d5f4ac047e312f46ec04dd593",
+    "benchmarks/baseline.json": "8be0828bd3853a181895b2d0771d81a528d4895ee06ef7becd1ffa420d522078",
+    "benchmarks/comparison.csv": "f1d3ef7639a3d8bc4e262c7be3a043630b9461e99a496e69fa68b23697f8f97a",
+    "benchmarks/random_summary.csv": "ee72a631bb031438dd187ac99953a11070fb85de0d18b6d3e63530df82f284b1",
+    "manifests/offline_20261217.json": "a1cc02b849ea52c76b35c3336185c8330fbf9c6566ebfdeaf130d3c62d2228c2",
+    "manifests/pit_cn_us_20261216.json": "f3fea19942cbfaff7ee15df840b554951e0a86fc3e03ff800aeb6cafb26c9b47",
+    "manifests/pit_inputs.json": "96ec89be1a42136c8b913dc4138674e69adefb3a7b05793454886c70b8d94a36",
+    "manifests/us_raw_20261218.json": "48325a0a09f1f7334edf4f9aa9d1a3800748b0c4504790636a850f9e7dac1529",
+    "manifests/us_raw_summary.json": "28c7fb9e4cc1c13c487ceb8e96a5e56124a270ea72c01eaf7bc2b57efc073b42"
+  }
+}
