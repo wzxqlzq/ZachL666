@@ -7,9 +7,10 @@ from datetime import date, datetime, time
 from pathlib import Path
 
 import duckdb
+from vnpy.trader.constant import Exchange, Interval
 from vnpy.trader.object import BarData
 from ..config import Config, PortfolioConfig, _pool
-from . import History, Quote, Request, as_bar
+from . import History, Quote, Request
 from .actions import load_actions
 
 
@@ -34,8 +35,13 @@ def verify(root: Path, release: dict) -> None:
 class Daily(Mapping[date, BarData]):
     """Materialize only the rolling windows, not 2 million Python objects."""
 
-    def __init__(self, req: Request) -> None:
+    def __init__(
+        self, req: Request, stamps: dict[date, datetime] | None = None
+    ) -> None:
         self.req = req
+        self.stamps = stamps
+        self.symbol, venue = req.symbol.rsplit(".", 1)
+        self.exchange = Exchange(venue)
         self.rows: dict[date, tuple] = {}
 
     def __len__(self) -> int:
@@ -48,9 +54,23 @@ class Daily(Mapping[date, BarData]):
         return key in self.rows
 
     def __getitem__(self, day: date) -> BarData:
-        values = self.rows[day]
-        return as_bar(
-            self.req, Quote(datetime.combine(day, time.min, self.req.rules.tz), *values)
+        o, h, low, c, v = self.rows[day]
+        stamp = (
+            self.stamps[day]
+            if self.stamps is not None
+            else datetime.combine(day, time.min, self.req.rules.tz)
+        )
+        return BarData(
+            gateway_name="RESEARCH",
+            symbol=self.symbol,
+            exchange=self.exchange,
+            datetime=stamp,
+            interval=Interval.DAILY,
+            open_price=o,
+            high_price=h,
+            low_price=low,
+            close_price=c,
+            volume=v,
         )
 
 
@@ -97,12 +117,12 @@ def prepare_pit(
                     history.liquidations.setdefault(paid, {})[payment["symbol"]] = (
                         float(payment["per_share"])
                     )
+    stamps = {d: datetime.combine(d, time.min, portfolio.rules.tz) for d in dates}
     daily = {
-        s: Daily(Request(s, portfolio.rules, "1d", dates[0], dates[-1], {}))
+        s: Daily(Request(s, portfolio.rules, "1d", dates[0], dates[-1], {}), stamps)
         for s in symbols
     }
     history.daily.update(daily)
-    stamps = {d: datetime.combine(d, time.min, portfolio.rules.tz) for d in dates}
     flags: dict[str, Counter] = {s: Counter() for s in symbols}
     known: dict[str, set[date]] = {s: set() for s in symbols}
     with duckdb.connect(config={"threads": 2, "memory_limit": "180MB"}) as db:
@@ -128,6 +148,13 @@ def prepare_pit(
                 if state != "quarantine":
                     known[s].add(d)
                 if state not in ("suspended", "quarantine", "no_volume"):
+                    if code == "CN":
+                        o, h, low, c = (
+                            round(o, 2),
+                            round(h, 2),
+                            round(low, 2),
+                            round(c, 2),
+                        )
                     daily[s].rows[d] = o, h, low, c, v
     if config.raw.get("benchmarks") and history.index.keys() != history.sessions.keys():
         raise ValueError("Incomplete PIT index")

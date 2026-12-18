@@ -5,12 +5,14 @@
   el("dashboard").hidden = false;
   const metric = el("metric"), market = el("market"), selector = el("selector"),
         strategy = el("strategy"), pair = el("pair");
-  const names = {fixed:"固定池",momentum:"动量",trend:"趋势",turtle:"海龟",dual_ma:"双均线"};
+  const names = {fixed:"全池",momentum:"动量",low_volatility:"低波动",near_high:"接近高点",trend:"趋势",turtle:"海龟",dual_ma:"双均线"};
   function profile(spec) {
     switch (spec.name) {
-      case "fixed": return "全部自选股";
+      case "fixed": return "当期股票池全部标的";
       case "momentum": return spec.lookback+" 日动量前 "+spec.top_n+" 名";
-      case "trend": return "收盘价 > MA"+spec.fast+" > MA"+spec.slow;
+      case "low_volatility": return spec.lookback+" 日收益波动最小的 "+spec.top_n+" 只";
+      case "near_high": return "收盘价最接近 "+spec.lookback+" 日最高价的 "+spec.top_n+" 只";
+      case "trend": return "收盘价 > MA"+spec.fast+" > MA"+spec.slow+(spec.top_n?"，按快慢均线比取前 "+spec.top_n+" 名":"");
       case "turtle": return spec.entry_window+" 日突破 / "+spec.exit_window+" 日退出";
       case "dual_ma": return "双均线 "+spec.fast+" / "+spec.slow+" 日";
     }
@@ -48,6 +50,29 @@
     refresh(r.combination);
     el("compare").scrollIntoView({behavior:"smooth"});
   }
+  function annualReturns(filtered) {
+    const years = [...new Set(Object.keys(filtered[0].daily).map(d=>d.slice(0,4)))];
+    const rows = filtered.map(r=>{
+      const ends = {};
+      for(const [day,nav] of Object.entries(r.daily)) ends[day.slice(0,4)]=nav;
+      return [label(r), ...years.map((year,i)=>{
+        const opening = i ? ends[years[i-1]] : 1;
+        const gain = opening > 0 ? 100*(ends[year]/opening-1) : null;
+        const cell = document.createElement("span");
+        cell.textContent = fmt(gain);
+        if(gain) cell.className = gain>0 ? "pos" : "neg";
+        return cell;
+      })];
+    });
+    return table(["选股 × 交易",...years],rows);
+  }
+  const annual = document.createElement("div");
+  annual.className = "scroll";
+  const title = document.createElement("h3");
+  title.textContent = "分年度收益 (%)";
+  const note = document.createElement("p");
+  note.textContent = "按上年末净值连续计算，不重置仓位。首尾年份仅包含回测区间内的交易日。";
+  el("compare").append(title,note,annual);
   function heat() {
     const k=metric.value;
     const peak=rows.reduce((v,r)=>Math.max(v,Math.abs(r[k]||0)),0)||1;
@@ -116,10 +141,11 @@
       font:{color:"#536b78"},legend:{orientation:"h",y:-0.18},yaxis:{title:{text:"净值"},gridcolor:"#e6edef"},
       xaxis:{showgrid:false,type:"date"},colorway:["#007f73","#be721d","#495bc2","#c54d6e","#5089bb","#816044"]},
       {displaylogo:false,responsive:true,scrollZoom:false});
-    el("ranking").replaceChildren(table(["选股 × 交易","收益 (%)",...(base?["对指数超额","对等权超额"]:[]),"选股差","交易差","年化 (%)","回撤 (%)","夏普","胜率 (%)","盈亏比","成交","未平仓"],
+    annual.replaceChildren(...(filtered.length ? [annualReturns(filtered)] : []));
+    el("ranking").replaceChildren(table(["选股 × 交易","收益 (%)",...(base?["对指数超额","对等权超额"]:[]),"选股差","交易差","年化 (%)","回撤 (%)","夏普","平均仓位 (%)","胜率 (%)","盈亏比","成交","拒单","未平仓"],
       filtered.map(r=>[button(label(r),()=>{pair.value=r.combination;details();el("detail").scrollIntoView({behavior:"smooth"});}),
         fmt(r.return_pct),...(base?[fmt(r.excess_index_pct),fmt(r.excess_equal_weight_pct)]:[]),fmt(r.selector_delta_return_pct),fmt(r.strategy_delta_return_pct),fmt(r.annualized_pct),
-        fmt(r.max_drawdown_pct),fmt(r.sharpe),fmt(r.win_rate_pct),fmt(r.payoff_ratio),r.fills,r.open])));
+        fmt(r.max_drawdown_pct),fmt(r.sharpe),fmt(r.average_usage_pct),fmt(r.win_rate_pct),fmt(r.payoff_ratio),r.fills,r.rejected,r.open])));
     pair.replaceChildren(...filtered.map(r=>new Option(label(r),r.combination)));
     if (filtered.some(r=>r.combination===preferred)) pair.value=preferred;
     if (filtered.length) details();

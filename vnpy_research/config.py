@@ -53,15 +53,20 @@ class FixedSettings:
 
 
 @dataclass(frozen=True)
-class MomentumSettings:
-    name: str = "momentum"
+class RankSettings:
+    name: str
     frequency: str = "daily"
     lookback: int = 20
     top_n: int = 2
 
     @property
     def history(self) -> int:
-        return self.lookback + 1
+        return self.lookback if self.name == "near_high" else self.lookback + 1
+
+
+@dataclass(frozen=True)
+class MomentumSettings(RankSettings):
+    name: str = "momentum"
 
 
 @dataclass(frozen=True)
@@ -70,13 +75,14 @@ class TrendSettings:
     frequency: str = "daily"
     fast: int = 50
     slow: int = 120
+    top_n: int | None = None
 
     @property
     def history(self) -> int:
         return self.slow
 
 
-SelectionSettings = FixedSettings | MomentumSettings | TrendSettings
+SelectionSettings = FixedSettings | RankSettings | TrendSettings
 TradingSettings = TurtleSettings | DualMASettings
 
 
@@ -173,13 +179,21 @@ def _selector(spec: dict) -> SelectionSettings:
         raise ValueError("Expected daily or weekly frequency")
     if spec["name"] == "fixed":
         return FixedSettings(**spec)
-    if spec["name"] == "momentum":
-        momentum = MomentumSettings(**spec)
-        _positive(momentum.lookback, momentum.top_n)
-        return momentum
+    if spec["name"] in ("momentum", "low_volatility", "near_high"):
+        ranked = (
+            MomentumSettings(**spec)
+            if spec["name"] == "momentum"
+            else RankSettings(**spec)
+        )
+        _positive(ranked.lookback, ranked.top_n)
+        if ranked.name == "low_volatility" and ranked.lookback < 2:
+            raise ValueError("low_volatility needs at least two daily returns")
+        return ranked
     if spec["name"] == "trend":
         trend = TrendSettings(**spec)
         _positive(trend.fast, trend.slow)
+        if trend.top_n is not None:
+            _positive(trend.top_n)
         if trend.fast >= trend.slow:
             raise ValueError("trend requires fast < slow")
         return trend
@@ -232,7 +246,10 @@ def _experiments(raw: dict) -> tuple[tuple[Experiment, ...], dict]:
         seen.add((s, t))
         experiments.append(Experiment(s, t, selectors[s], strategies[t]))
     return tuple(experiments), {
-        "selectors": {key: asdict(v) for key, v in selectors.items()},
+        "selectors": {
+            key: {k: x for k, x in asdict(v).items() if x is not None}
+            for key, v in selectors.items()
+        },
         "strategies": {key: asdict(v) for key, v in strategies.items()},
         "pairs": pairs,
     }

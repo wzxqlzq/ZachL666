@@ -16,6 +16,7 @@ from vnpy_research.config import (
     Execution,
     MomentumSettings,
     PortfolioConfig,
+    RankSettings,
     TrendSettings,
     TurtleSettings,
     parse_config,
@@ -112,6 +113,8 @@ def test_matrix_cartesian_parameters_and_explicit_pairs() -> None:
         {"strategies": {"bad": {"name": "dual_ma", "fast": 30, "slow": 30}}},
         {"selectors": {"bad": {"name": "momentum", "frequency": "yearly"}}},
         {"selectors": {"bad": {"name": "momentum", "top_n": 0}}},
+        {"selectors": {"bad": {"name": "low_volatility", "lookback": 1}}},
+        {"selectors": {"bad": {"name": "near_high", "top_n": -1}}},
         {"strategy": {"name": "turtle"}},
     ],
 )
@@ -138,6 +141,25 @@ def test_no_lookahead_weekly_and_stale_candidates() -> None:
     del h.daily[B][START]
     assert build_schedule(momentum, h)[monday].symbols == (A,)
     assert build_schedule(TrendSettings(fast=2, slow=3), h)[monday].symbols == (A,)
+
+
+@pytest.mark.parametrize("method", ["low_volatility", "near_high"])
+def test_rankings_are_deterministic_and_use_completed_bars(method: str) -> None:
+    h = sample(MARKETS["US"], [B, A])
+    settings = RankSettings(method, lookback=2, top_n=1)
+    assert build_schedule(settings, h)[START].symbols == (A,)
+    # Last completed period: A has more volatile returns and is further from its high.
+    day = START - timedelta(days=1)
+    h.daily[A][day].close_price = 90
+    h.daily[A][day].low_price = 89
+    h.daily[B][START].high_price = 200
+    h.daily[B][START].close_price = 50
+    h.daily[B][START].low_price = 49
+    schedule = build_schedule(settings, h)
+    assert schedule[START].symbols == (B,)
+    assert schedule[date(2026, 6, 22)].symbols == (A,)
+    del h.daily[B][day]
+    assert build_schedule(settings, h)[START].symbols == (A,)
 
 
 def test_dual_ma_sizing_uses_own_parameters() -> None:

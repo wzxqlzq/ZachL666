@@ -9,8 +9,8 @@ from vnpy.trader.object import BarData
 
 from ..config import (
     FixedSettings,
-    MomentumSettings,
     PortfolioConfig,
+    RankSettings,
     SelectionSettings,
     TrendSettings,
 )
@@ -35,18 +35,38 @@ class FixedPool:
         )
 
 
-class Momentum:
-    def __init__(self, settings: MomentumSettings) -> None:
+class Ranked:
+    def __init__(self, settings: RankSettings) -> None:
         self.cfg = settings
+
+    def score(self, bars: Sequence[BarData]) -> float:
+        """Larger is better. The last observation is the previous session."""
+        window = bars[-self.cfg.history :]
+        if self.cfg.name == "near_high":
+            return window[-1].close_price / max(bar.high_price for bar in window)
+        if self.cfg.name == "low_volatility":
+            returns = [
+                b.close_price / a.close_price - 1
+                for a, b in zip(window, window[1:], strict=False)
+            ]
+            mean = sum(returns) / len(returns)
+            # Negative variance gives the same order as ascending volatility.
+            return -sum((r - mean) ** 2 for r in returns) / len(returns)
+        if self.cfg.name == "momentum":
+            return window[-1].close_price / window[0].close_price - 1
+        raise ValueError(f"Unknown ranking: {self.cfg.name}")
 
     def select(self, as_of: date, daily: Bars) -> tuple[str, ...]:
         scores = []
         for symbol, bars in daily.items():
             if len(bars) < self.cfg.history or bars[-1].datetime.date() != as_of:
                 continue
-            change = bars[-1].close_price / bars[-self.cfg.history].close_price - 1
-            scores.append((-change, symbol))
+            scores.append((-self.score(bars), symbol))
         return tuple(symbol for _, symbol in sorted(scores)[: self.cfg.top_n])
+
+
+# Backwards compatible with callers that constructed the momentum selector directly.
+Momentum = Ranked
 
 
 class Trend:
@@ -60,9 +80,10 @@ class Trend:
                 continue
             closes = [b.close_price for b in bars[-self.cfg.slow :]]
             fast = sum(closes[-self.cfg.fast :]) / self.cfg.fast
-            if closes[-1] > fast > sum(closes) / self.cfg.slow:
-                selected.append(symbol)
-        return tuple(sorted(selected))
+            slow = sum(closes) / self.cfg.slow
+            if closes[-1] > fast > slow:
+                selected.append((-(fast / slow) if self.cfg.top_n else 0, symbol))
+        return tuple(s for _, s in sorted(selected)[: self.cfg.top_n])
 
 
 @dataclass(frozen=True)
@@ -82,8 +103,8 @@ def build_schedule(
     if selector is None:
         if isinstance(settings, FixedSettings):
             selector = FixedPool(history.daily)
-        elif isinstance(settings, MomentumSettings):
-            selector = Momentum(settings)
+        elif isinstance(settings, RankSettings):
+            selector = Ranked(settings)
         else:
             selector = Trend(settings)
     size = max(1, settings.history)

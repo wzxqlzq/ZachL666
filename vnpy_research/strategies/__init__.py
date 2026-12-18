@@ -63,7 +63,10 @@ class AtrLong:
         )
         if not event:
             return None
-        reason, threshold = event
+        return self.signal(c, event, self.atr(daily))
+
+    def atr(self, daily: list[BarData]) -> float:
+        cfg = self.cfg
         tr = [
             max(
                 b.high_price - b.low_price,
@@ -74,7 +77,11 @@ class AtrLong:
                 daily[-cfg.atr_window - 1 : -1], daily[-cfg.atr_window :], strict=True
             )
         ]
-        atr = sum(tr) / cfg.atr_window
+        return sum(tr) / cfg.atr_window
+
+    def signal(self, c: Context, event: tuple[str, float], atr: float) -> Signal | None:
+        cfg = self.cfg
+        reason, threshold = event
         price = c.bar.close_price
         if c.shares:
             return Signal(

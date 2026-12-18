@@ -147,6 +147,52 @@ effective,symbol,lot_size
 
 ## 组合实验
 
+### 固定海龟，比较选股的影响
+
+使用 [turtle_selectors.json](../examples/turtle_selectors.json) 和 [历史成分库](PIT.md)：
+
+```bash
+python -m vnpy_research backtest --config examples/turtle_selectors.json \
+  --data-dir research_data/pit_cn_us_20261216 --output-dir results/pit_cn_us_20261216
+```
+
+每个市场单独比较 6 组。前 4 组每周排名选 10 只：20 日动量（对照）、60 日动量、20 日低波动、接近 55 日高点。另两组使用 50/120 日均线过滤或不做二次筛选，候选数量可变。每组都使用同一 55/20 海龟规则、ATR20、1% 风险、2 ATR 固定止损、单边各 5 bp 的佣金与滑点。每周只更新候选，不按周强制卖出或调为等权；持仓数量可能多于 10 只。
+
+打开 `report.html` 对照同市场的累计收益、分年度收益、回撤、平均仓位和拒单。选股差为相对 20 日动量的累计收益差（百分点）。平均仓位是每日股票市值占权益的比例的均值。多个信号争用现金时，先卖后买，同方向按代码顺序处理，可能部分成交或拒单，排名不决定资金分配顺序。指数收益、期初等权持有和全成分海龟是三种不同的参照。该实验比较完整策略组合，不能单独识别选股因子的因果效应。
+
+### 每周随机抽股对照
+
+先跑上面的 `turtle_selectors.json`。将 `--source` 指向这次包含 config.json 的结果目录（替换运行 ID），输出指向新目录：
+
+```bash
+python -m vnpy_research.random_control --config examples/turtle_selectors.json \
+  --source results/pit_cn_us_20261216/turtle_selectors/运行ID \
+  --data-dir research_data/pit_cn_us_20261216 --output results/random_control \
+  --runs 100 --count 10 --seed 20261216
+```
+
+- 仅支持同一海龟参数的周选股 PIT 日线实验。逐市场检查配置和发布清单，按原快照重放所有策略，逐日权益和汇总必须吻合。每条路径独立维护持仓、委托、现金、公司行动和止损，日线窗口及当日海龟指标只算一次。
+- 每市场每次试验使用 `SHA256(主种子:市场:试验序号)` 的十六进制字符串初始化 Python Random，试验从 1 开始。每周首个交易日前，将当期未终止且上一交易日有有效行情的成分按代码排序，等概率无放回抽样。周中调出只删除，不递补。抽样不要求动量、波动率等选股指标预热，海龟入场仍须有完整窗口。随机组不匹配换手、实际仓位、行业或波动率。
+- `experiment.json` 记录配置和种子；`CN/US` 前缀的 `_selections.csv`、`_equity.csv`、`_trials.csv` 分别保存名单、每日权益、各试验指标。`distributions.csv` 是分位数，`comparison.csv` 的 random_below 为严格小于策略值的次数（回撤按负值比较），upper_tail_plus_one 为 (随机值不低于策略的次数 + 1) / (有效试验数 + 1)。同一次历史的不同抽样不等于独立市场样本；候选数不一致的组合只作参照。
+
+### 固定选股基准 pit-weekly-v1
+
+今后比较选股时直接使用这一版随机样本，**不重新抽股**。保留 `research_data/pit_cn_us_20261216/` 和 `research_data/random_pit_weekly_v1/`。这两个目录均不进入 Git。换机器时复制原 PIT 发布包，将备份 `random_pit_weekly_v1.zip` 解压到 `research_data/`，确认基准目录下直接有 `manifest.json`。
+
+```bash
+python -m vnpy_research.breadth evaluate --config examples/turtle_selectors.json \
+  --data-dir research_data/pit_cn_us_20261216 --baseline research_data/random_pit_weekly_v1 \
+  --output results/selector_check_01
+```
+
+输出必须是新目录。复制示例配置到同目录，修改 `selectors` 即可复测，例如新增 `"mom40": {"name": "momentum", "frequency": "weekly", "lookback": 40}`。仅运行配置中参与配对的排名与趋势选股；跳过不限制数量的 fixed。此命令将 top_n 依次替换为 5、10、20、30、50，均线趋势先要求收盘价 > 快线 > 慢线，再按快线/慢线降序、代码升序取至多 N 只，不够不补。普通 backtest 未指定 top_n 的趋势过滤保持原样。当前版本需要 120 日预热、周频、同一 PIT 发布、区间、市场参数、交易成本和海龟规则，改动这些条件需另建基准。
+
+- 主对照是每周 10 只，其他档位检查对候选数的敏感性。每市场 100 个独立账户路径，读 `{市场}_rankings.csv` 中每个试验、每周的有序名单前 N 只。前 10 只来自种子 20261216 的原实验，另用独立随机流在 10 只内打乱顺序并从剩余合格成分里无放回抽 40 只。周中调出或终止只删除，不补选；排名不改变订单优先级。使用清单及 22 个 CSV 的 SHA-256 校验完整性。
+- 查看 `report.html`、`comparison.csv` 和 `random_summary.csv`。同市场同档位 `*_wins` 为严格胜过随机路径的条数，`*_delta` 为相对随机中位数的差值；回撤用负值。分段按 2021 年最后收盘权益切开，沿用持仓。随机组的 `above_10`、`median_diff_10` 对同编号 10 只组逐一比较。注意实际入选数、仓位、回撤与拒单差异，不能把同一段历史上的多次抽样当成独立市场样本。
+- 仅当需要从原始实验恢复时，才使用 `python -m vnpy_research.breadth freeze --source results/random_control --baseline 新目录`。需要上文同版 10 只、100 次实验的原始输出。重建会核对原名单及 10 只组的权益和统计，不能覆盖已有目录。基准清单 SHA-256 已锁定在 `breadth.py`；交易引擎、公司行动等实现变化后应另外复核，不直接混用旧结果。
+
+### 自定义组合
+
 [strategy_matrix.json](../examples/strategy_matrix.json) 定义三个市场、三种选股和两种交易策略。每个市场只准备一次行情，按本次所有配对需要的最长窗口预热。每个选股方案只生成一次候选快照，配对的各交易策略共享相同快照，不共享持仓、资金、挂单或信号去重状态。
 
 - `selectors` 和 `strategies` 是以方案 ID 为键的对象。ID 以小写字母开头，可用小写字母、数字、短横线及单个下划线，最长 48 字符，不能以下划线结尾。相同算法可以用不同 ID 定义多组参数。
@@ -172,6 +218,8 @@ effective,symbol,lot_size
 |---|---|---|
 | 选股 | fixed | 保留配置的全部股票。 |
 | 选股 | momentum | 按最近收盘价除以 `lookback` 个交易日前的收盘价减一，降序取前 `top_n` 名；同分按代码升序。默认 20 日、2 名，允许负收益。 |
+| 选股 | low_volatility | 用最近 `lookback + 1` 个有效收盘价计算简单日收益，按其方差升序取前 `top_n` 名。至少 2 个收益观测，同分按代码升序。 |
+| 选股 | near_high | 按最近收盘价 / 最近 `lookback` 根已完成日线的最高价降序取前 `top_n` 名，同分按代码升序。此处包含最近完成日，买入仍需后续收盘突破。 |
 | 选股 | trend | 最近收盘价严格高于快均线，快均线严格高于慢均线，默认 50/120 日。 |
 | 交易 | turtle | K 线收盘严格突破前 55 日高点买入，严格跌破前 20 日低点退出。 |
 | 交易 | dual_ma | 此前已完成日线的快均线高于慢均线且 K 线收盘高于快均线时买入；快均线低于慢均线退出。默认 10/30 日，判断均线状态，不要求当日首次交叉。 |
