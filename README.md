@@ -6,6 +6,8 @@
 
 💬 Want to read this in **english** ? Go [**here**](README_ENG.md)
 
+新建或继续独立研究，请先阅读[研究隔离与复现](studies/README.md)。每个课题有自己的代码、参考副本和实验编号。
+
 本分支扩展：[三市场策略回测使用说明](vnpy_research/README.md) · [十年日线与基准](examples/long_daily.json) · [小时线与基准](examples/long_hourly.json) · [批量对比配置](examples/strategy_matrix.json) · [单策略配置](examples/turtle_global.json) · [A 股选股与邮件提醒](vnpy_ashare/README.md)
 
 <p align="center">
