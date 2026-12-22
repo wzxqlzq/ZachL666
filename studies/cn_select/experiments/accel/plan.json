@@ -1,0 +1,28 @@
+{
+  "main": "17e7de51d6bc327102ba94350889ba05e1484e93",
+  "reference": "r4_v1",
+  "universe": "CSI300 PIT 2017-01-03 to 2026-12-16, previous completed bars only. Turtle and weekly CN_10 frozen. Original W4 top30 and 60/48/0.80 correlation cap. All 10 weekly candidates compete for one cash balance.",
+  "primary": ["A4","V4","P4"],
+  "cases": {
+    "R4_long": ["base",0],
+    "A4": ["acc20",4],
+    "V4": ["lift",4],
+    "P4": ["platform",4],
+    "A2": ["acc20",2],
+    "A8": ["acc20",8],
+    "A10_70": ["acc10",4],
+    "A30_50": ["acc30",4],
+    "AC4": ["confirmed",4],
+    "AW4": ["winacc",4],
+    "M4": ["recent",4],
+    "V2": ["lift",2],
+    "V8": ["lift",8],
+    "P2": ["platform",2],
+    "P8": ["platform",8]
+  },
+  "common": "Old R4_long cost plus weight * (new midrank - 1)/29. Ties follow W4 then symbol. Missing 120-bar inputs take neutral rank, rescale valid ranks to 1-30. Smaller cost preferred.",
+  "acc": "Rank descending by average daily log change in stock/CSI300 over last n bars minus average over preceding 80-n bars. Main n=20. AC prioritizes acceleration>0 with earlier slope>0 then same acceleration order. AW ranks by difference in proportions of positive relative 5-bar increments, recent 4 blocks vs previous 12. M4 ranks solely recent slope as matched tilt control.",
+  "lift": "Lower mean daily TR/previous close over prior 80 (ending 10 bars ago) and more moderate expansion in last 10 vs prior 80, with target 1.25x (absolute log deviation). Equal rank sum, rerank.",
+  "platform": "Lower (highest high/lowest low-1) over the first 100 of 120 bars, plus lower absolute log distance to that high from current close. Prioritize close at 90-100% of that high over other candidates. Rank sum inside priority tiers, missing history neutral.",
+  "evaluation": "No further search. Compare 2022+ closed entry peaks 30/50/100, net exits, marked NAV and Sharpe, original and >=1% notional rates. Full and post Sharpe >1, full drawdown >=-25%, and >=80% of sampled rolling 756-session Sharpes >1 in both. Pre-period only challenger ranking by full pre DD>=-25%, pre rolling success, pre Sharpe, then name. Inspect annual leave-outs, paired circular 20/60 day blocks x10000, censor top gain stock by summed post entry net P&L and replay, 2022 same opening cash sensitivity. No true holdout."
+}

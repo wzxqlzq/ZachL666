@@ -1,0 +1,30 @@
+{
+  "main":"17e7de51d6bc327102ba94350889ba05e1484e93",
+  "study":"cn_select", "reference":"r4_v1",
+  "universe":"CSI300 PIT, 2017-01-03 through 2026-12-16, post period from 2022. Frozen original budget, Turtle, trading costs, pit-weekly-v1 CN_10. Same W4 top30, R4_long score and 0.80 signed correlation guard, 10 weekly candidates.",
+  "primary":["T4","L4","F4"],"focus":"T4",
+  "cases":{
+    "R4_long":["base",0],
+    "T4":["turn20",4],
+    "L4":["lowturn",4],
+    "F4":["reliable",4],
+    "T2":["turn20",2],
+    "T8":["turn20",8],
+    "Tfirst":["turn20",34],
+    "T10":["turn10",4],
+    "T30":["turn30",4],
+    "TA4":["absolute",4],
+    "TW4":["consistent",4],
+    "Rpos":["recentpos",4],
+    "L2":["lowturn",2],
+    "L8":["lowturn",8],
+    "F2":["reliable",2],
+    "F8":["reliable",8]
+  },
+  "scoring":"For binary signals subtract w rank points if qualified from the 80d baseline cost, keeping ties in original W4 order. Tfirst prioritises qualifying names before the correlation guard, filling the remainder normally. F adds w*(rank-1)/29 with midrank for ties.",
+  "turn":"Stock/CSI300 ratio fell in the preceding 60 completed stock bars and rose in the most recent 20 (strict inequalities). Variants split the same 80 at 70+10 and 50+30. TA also requires positive absolute 20-bar return. TW also requires >=3 of four relative 5-bar changes positive. Rpos rewards only recent positive relative 20, matched binary control.",
+  "lowturn":"Mean normalized true range over 80 bars ending 20 bars ago at or below top-30 median. Use 79 available TRs if only 100 bars. SMA20 rising vs 10 bars ago after nonpositive slope over prior 10. Latest 20-bar relative return positive.",
+  "reliable":"Among last 252 completed 55-high price breakout observation dates for which 10 later bars are known at as-of, count first closing breakouts preceded by 10 bars with no breakout. Success if tenth later close strictly above the breakout level. Trailing history up to 327 bars, partial if necessary. Score high (successes+1)/(observations+2), missing history neutral at 1/2. Selection only.",
+  "stress":"Restart from 2022 cash using same schedules. Separately omit the highest summed net P&L stock by post entry in each account (incl open); also omit both 600089.SSE and 600938.SSE, the two motivating examples, for all accounts. Omit before W4 top30 and reselect all weeks.",
+  "assessment":"All, 2017-21 and 2022+ NAV; realized transactions and adjusted peaks 30/50/100. Full and post annualized daily Sharpe >1, at least 80% rolling 756-session Sharpe >1 month ends in each, full drawdown >=-25%. Pre selection order DD >=-25%, rolling rate, Sharpe, key. Paired circular daily blocks 20/60 and three entry months x10000. No iterative search, no true holdout."
+}

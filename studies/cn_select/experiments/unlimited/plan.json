@@ -1,0 +1,75 @@
+{
+  "study": "cn_select",
+  "run": "005",
+  "main": "17e7de51d",
+  "source": "003",
+  "reference": "r4_v1",
+  "cases": {
+    "R4_long": [
+      "base",
+      0
+    ],
+    "T4": [
+      "turn20",
+      4
+    ],
+    "L4": [
+      "lowturn",
+      4
+    ],
+    "F4": [
+      "reliable",
+      4
+    ],
+    "T2": [
+      "turn20",
+      2
+    ],
+    "T8": [
+      "turn20",
+      8
+    ],
+    "Tfirst": [
+      "turn20",
+      34
+    ],
+    "T10": [
+      "turn10",
+      4
+    ],
+    "T30": [
+      "turn30",
+      4
+    ],
+    "TA4": [
+      "absolute",
+      4
+    ],
+    "TW4": [
+      "consistent",
+      4
+    ],
+    "Rpos": [
+      "recentpos",
+      4
+    ],
+    "L2": [
+      "lowturn",
+      2
+    ],
+    "L8": [
+      "lowturn",
+      8
+    ],
+    "F2": [
+      "reliable",
+      2
+    ],
+    "F8": [
+      "reliable",
+      8
+    ]
+  },
+  "scenario": "Exact same 16 PIT schedules and the 100 frozen CN_10 schedules, same Turtle, initial CNY 10m, lot sizes, stop, fees and eligibility. Unlimited cash for full qualifying fills and corporate actions only. Subtract all cash advances from assets before marking and computing 1% risk on net equity. No borrowing costs or margin stops. No new position management parameters.",
+  "comparison": "Full period, 2017-21 and 2022+ closed entries, peaks 30/50/100, realized trade mean, net hits. Compare matched by symbol and entry date. Unique additional fills on previously refused orders vs timing changes. NAV and Sharpe for funded and zero-interest overdrawn books separately. Report gross exposure, mark open positions. 756-session rolling monthly assessments. Descriptive sample only."
+}

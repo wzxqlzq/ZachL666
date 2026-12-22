@@ -1,0 +1,71 @@
+{
+  "id": "cn_select/018",
+  "previous": "017",
+  "reference": "r4_v1",
+  "main": "17e7de51d",
+  "keys": [
+    "R4_long",
+    "TW8"
+  ],
+  "schemes": [
+    "G111101",
+    "G011101",
+    "G101101",
+    "G110101",
+    "G111001",
+    "G111111",
+    "G111100",
+    "G111110",
+    "G000000",
+    "G101110",
+    "LB"
+  ],
+  "extensions": [
+    "G111110_I",
+    "G111110_Q",
+    "G111110_IQ"
+  ],
+  "fixed": "2017-01-03 through 2026-12-16. Frozen 510 PIT weekly top tens/key, CSI300, CNY10m cash, 5bp per side each commission and slippage. Same code order: exits, new, additions. 55 day close breakout, 20 low. Add at last slipped fill +0.5 fixed N, valid next market open once, in pool at signal and execution, require slipped price >= last, no ex since first, no sell signal. No add after any reduction, no skipped levels. Each positive fill counts. No change to 100 random paths or forward freezes.",
+  "size": "Bits select first and second cost fractions, first and second risks, first and second stop distances. E=min(original entry signal equity, previous close equity). P includes slippage. N=first ATR20 adjusted for actions pending the entry then fixed. Each leg 100*floor(min(E*c/P,E*r/(k*N),cash/(1.0005*P))/100). First also limited by adjusted signal risk request. No total 20% cap, no carry, no size link. At most two fills.",
+  "exits": "L only, independent P-k*N close-confirmed stops, first stop or original 20 low closes entire stock, second stop trims and disables adds. Original adjustment, dividend, largest remainder rules and terminal marking as 017.",
+  "tests": "Rank 11 main cases by full-period daily Sharpe for drawdown >= -0.30 per key. No post/rolling veto. Show continuous path 2022+ and 756-day rolling month ends. Reproduce 017 LB. Extra 2x2 on G111110 only. I = 017 lagged CSRC cap two, missing passes, last snapshot carried, publication timestamp unknown. Q = 012 signal-date weekly rank for new orders only, missing last then code, ties code. Compare cash competition and concentration. Existing holdings incl off-list and earlier fills count for I. No list change. Verify both original schedules and ranks.",
+  "drivers": "Same-day shadow order swaps on identical after-sales cash and holdings. 011 W4 closed 50% winners, exact first fills, realized plus marked whole-trade PnL, concentration. Exclude 000792 and each account's largest contributor separately on G111110 family and each key's top eligible main, full replay no replacement. Independently verify all ledgers.",
+  "grid": [
+    [
+      0.12,
+      0.18
+    ],
+    [
+      0.02,
+      0.05
+    ],
+    [
+      0.0035,
+      0.0075
+    ],
+    [
+      0.001,
+      0.0025
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      1,
+      2
+    ]
+  ],
+  "LB": [
+    [
+      0.15,
+      0.0075,
+      2
+    ],
+    [
+      0.05,
+      0.0025,
+      2
+    ]
+  ]
+}
