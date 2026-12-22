@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>实盘工作台 · VeighNa</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#home" aria-label="VeighNa 首页">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="12" fill="#057762" />
+            <path d="m7 12 10 18h6L13 12z" fill="#fff" />
+            <path d="m19 18 4 7 10-16h-7l-4 7-1-2z" fill="#71ebbe" />
+          </svg>
+          VeighNa
+        </a>
+        <nav id="nav" aria-label="主导航"></nav>
+        <div class="tools">
+          <span class="local" id="status">本地账本</span>
+          <button class="icon" id="privacy" title="隐藏金额" aria-label="隐藏金额"></button>
+          <button class="icon" data-do="sync" title="同步策略" aria-label="同步策略" id="sync"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="head">
+        <div>
+          <h1 id="title">账户总览</h1>
+          <p id="caption">正在加载本地账本…</p>
+        </div>
+        <div class="actions">
+          <button class="outline" id="refresh" data-do="refresh">刷新行情</button
+          ><button class="primary" id="new" data-do="new">记录交易</button>
+        </div>
+      </div>
+      <div id="warning" role="alert"></div>
+      <div id="workspace"></div>
+      <footer id="footer"></footer>
+    </main>
+    <dialog id="dialog" aria-labelledby="modal-title"><form id="form"></form></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

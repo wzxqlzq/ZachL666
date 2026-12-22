@@ -1,0 +1,10 @@
+[Unit]
+Description=Check CN Live HTTPS certificate every eight hours
+
+[Timer]
+OnCalendar=*-*-* 01,09,17:10:00
+Persistent=yes
+RandomizedDelaySec=1200
+
+[Install]
+WantedBy=timers.target

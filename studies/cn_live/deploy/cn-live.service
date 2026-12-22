@@ -1,0 +1,29 @@
+[Unit]
+Description=CN Live manual trading ledger
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=/root/ZachL666
+EnvironmentFile=/var/lib/cn-live/ledger/previous.env
+ExecStart=/bin/bash studies/cn_live/run.sh --previous ${CN_LIVE_PREVIOUS} --managed
+Restart=on-failure
+RestartSec=8s
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/var/lib/cn-live/ledger /root/ZachL666/results/cn_live /root/ZachL666/studies/cn_live/references /root/ZachL666/results/portable_selection
+InaccessiblePaths=/root/.ssh /etc/letsencrypt /var/lib/private
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

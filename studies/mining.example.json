@@ -1,0 +1,28 @@
+{
+  "version": "fixed-v1",
+  "market": "CN",
+  "hypothesis": "待填",
+  "failure": "待填",
+  "universe": "待填",
+  "costs": "待填",
+  "stability": "待填",
+  "stress": "待填",
+  "windows": {
+    "warmup": "2010-01-04",
+    "train": ["2010-11-08", "2015-12-31"],
+    "validation": ["2016-01-04", "2019-12-31"],
+    "test": ["2020-01-02", "2026-09-24"]
+  },
+  "seen_through": "2026-12-21",
+  "execution": ["auction", "guard02"],
+  "capital": 10000000,
+  "calendar": "待填",
+  "inputs": [],
+  "code": [],
+  "baseline": {},
+  "candidates": {},
+  "trial_budget": null,
+  "shortlist": 3,
+  "objective": {"min_sharpe": null},
+  "paper": {"min_trades": null, "review": "待填", "stop": "待填"}
+}

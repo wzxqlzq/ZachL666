@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>农业银行 · 近十年阶梯回放</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f5;color:#16364a;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0;font-variant-numeric:tabular-nums}
+header{background:#102f43;color:white}header>div,main{width:min(1120px,95%);margin:auto;padding:22px 10px}h1{font-weight:600;font-size:clamp(22px,4vw,34px);margin:2px 0}
+h2{font-size:18px;margin:0 0 12px}.tag{font-size:13px;letter-spacing:1px;color:#a0d8d0}
+section{margin-bottom:18px;border:1px solid #d7e4e7;background:white;border-radius:13px;padding:clamp(12px,3vw,24px)}p{margin:7px 0;color:#466477}summary{cursor:pointer}button,select{font:inherit;cursor:pointer;background:white;border:1px solid #cbdce1;padding:6px 12px;border-radius:7px;color:inherit}button[aria-pressed=true]{background:#106a68;color:white;border-color:#106a68}
+.controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:16px}
+#view{margin-left:auto}#pick{color:#096561;font-weight:600}#caption{font-size:13px;color:#516e80}
+svg{width:100%;touch-action:pan-y;display:block;overflow:visible}#legend{display:flex;gap:8px 24px;align-items:center;flex-wrap:wrap;min-height:30px;font-size:14px}
+#legend span:before{content:"";display:inline-block;width:11px;height:11px;background:var(--dot);border-radius:50%;margin-right:7px}#legend span{min-width:168px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:right;padding:9px 12px;border-bottom:1px solid #e1e9ed}th{font-size:13px;color:#516e80;background:#f2f6f8}
+td:first-child,th:first-child{text-align:left}tr.active{background:#e6f4f1;color:#05655e;font-weight:600}small{color:#54707e}.negative{color:#ae462b}#slider{width:100%;accent-color:#106a68}aside{background:#eff6f6;border-left:3px solid #11857a;padding:10px 14px;font-size:14px;margin-top:13px}
+@media(max-width:600px){#view{margin-left:0}#legend{font-size:12px;gap:4px}#legend span{min-width:130px}button,select{font-size:13px;padding:6px}section{border-radius:6px}th,td{padding:7px}}
+</style>
+<header><div><div class="tag">601288.SH　/　2017.01.03 — 2026.12.16</div><h1>农业银行 · 阶梯交易近十年</h1>2,417 个交易日　·　30 分钟信号　·　100 万元连续持仓　·　含税前股息</div></header>
+<main>
+<section><div class="controls"><select aria-label="选择方案" id="pick"></select>
+<select id="mode" aria-label="选择成交方式"><option value="through">穿价一分</option><option value="fine">穿价 · 5 分钟复核</option><option value="touch">触价</option><option value="split">各 50 万</option></select>
+<label><input type="checkbox" id="hold"> 对照买入持有</label>
+<div id="view"><button id="nav" aria-pressed="true">净值</button> <button id="dd" aria-pressed="false">回撤</button></div></div>
+<div id="legend"></div><svg id="chart" role="img" aria-label="所选策略净值或回撤曲线"></svg><input id="slider" type="range" min="0" aria-label="查看交易日">
+<div id="caption">移动指针或拖动滑块查看每日数值。浅色区域标出 2018 年 2 月等权版三档全买后，直至 2023 年 4 月首次卖出的区间。</div>
+<aside id="rule"></aside></section>
+<section><h2>同一成交方式下的连续账户</h2><div class="scroll"><table><thead><tr><th>仓位和卖出规则</th><th>累计净收益</th><th>年化收益</th><th>最大回撤</th><th>期末资产（万）</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>逐年累计收益</h2><div class="scroll"><table id="annual"></table></div><small>按上年末权益计算，2017 年从初始本金开始。2026 年只到 12 月 16 日。</small></section>
+<section><h2>阅读说明</h2>
+<p>10 点确定中枢，买入中心不高于前 20 日可比均价。每步取 1 分钱、半个 30 分钟 ATR(84) 和中枢的 0.35% 中的最大值。每档最低卖价为买价上浮 1% 再扣除该档实际收到的每股股息，60 日试验另有变动。</p>
+<p>穿价要求买单至少下穿、卖单至少上穿 0.01 元，成交按限价或更优开价。各 50 万是触价和穿价各一个独立账户，按日合并。随机委托的 100 次模拟单列在工作簿中。</p>
+<p>佣金按交割单估算双边万 0.84，单笔最低 5 元。按日期计印花税和过户费，零滑点，股息未扣个人税。T+1，持仓未强平。早期分时与日线收盘最多相差 3 分，日线收盘用于估值。</p>
+<p>权重取自 2020–2025 年的历史比较。满 60 日的持续持仓诊断在查看全期结果后补充。持有对照的仓位不同。未模拟真实排队和市场冲击，历史结果不能代表将来收益。</p></section></main>
+<script>
+const DATA=__CHART_DATA__;
+const $=id=>document.getElementById(id), days=DATA.days, last=days.length-1;
+const pct=v=>(v>0?"+":"")+(v*100).toFixed(2)+"%", money=v=>(v/10000).toFixed(2);
+const names=DATA.labels, keys=Object.keys(names);
+const notes={small_adj:"浅、中、深各占三分之一。",deep:"25% / 35% / 40%　按旧窗口中最低夏普选出。",shallow:"40% / 35% / 25%　按旧窗口中最低收益追加，保留扣息后 1% 卖价下限。",cost:"等权。满 60 个交易日后将最低卖价改为扣息成本。",release:"等权。满 60 个交易日后取消卖价下限，仍按当日阶梯挂单。",blend:"40% / 35% / 25%　满 60 个交易日后取消卖价下限。组合为事后探索。",hold:"全额预算限价买入，余款和税前股息保留为现金。",passive20:"用初始预算的两成买入并持有。"};
+$("pick").innerHTML=keys.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join("");
+$("pick").value="shallow";$("slider").max=last;$("slider").value=last;
+let drawdown=false,focus=last,chartWidth=960;
+const yearKeys=Array.from(new Set(days.map(d=>d.slice(0,4))));
+const startOf=y=>days.findIndex(d=>d.startsWith(y));
+function series(k){return DATA.paths[k][$("mode").value]}
+function falls(v){let top=1e6;return v.map(a=>{top=Math.max(top,a);return a/top-1})}
+function update(){
+ const k=$("pick").value;
+ const show=Array.from(new Set([k,"small_adj",...($("hold").checked?["hold"]:[])]));
+ const col=["#047871","#325e99","#95682e"], width=$("chart").clientWidth<590?560:980;chartWidth=width;
+ const arrays=show.map(p=>drawdown?falls(series(p)):series(p).map(v=>v/1e6));
+ const flat=arrays.flat(),step=drawdown?.05:(Math.max(...flat)>2?.5:.2);
+ const lo=Math.floor(Math.min(...flat)/step)*step,hi=Math.ceil(Math.max(...flat)/step)*step;
+ const x=i=>54+i*(width-72)/last,y=v=>17+277*(hi-v)/(hi-lo||1);
+ let svg='<rect x="'+x(days.indexOf("2018-02-08"))+'" y="17" width="'+(x(days.indexOf("2023-04-19"))-x(days.indexOf("2018-02-08")))+'" height="277" fill="#f1f5f5"/>';
+ for(let t=lo;t<=hi+1e-8;t+=step)svg+='<path stroke="#d8e3e7" d="M54 '+y(t)+'H'+(width-18)+'"/><text x="45" text-anchor="end" y="'+(y(t)+4)+'">'+(drawdown?Math.round(t*100)+"%":t.toFixed(1))+'</text>';
+ for(const yr of yearKeys)svg+='<text x="'+x(startOf(yr))+'" text-anchor="middle" y="315">'+yr+'</text>';
+ for(let j=show.length-1;j>=0;j--)svg+='<path d="'+arrays[j].map((v,i)=>(i?"L":"M")+x(i).toFixed(2)+" "+y(v).toFixed(2)).join("")+'" fill="none" stroke="'+col[j]+'" stroke-width="'+(j?1.55:2.3)+'" stroke-linejoin="round"/>';
+ const chart=$("chart");chart.setAttribute("viewBox","0 0 "+width+" 326");
+ chart.innerHTML='<g fill="#557183" font-size="12">'+svg+'</g><path id="marker" stroke="#334d5e" stroke-dasharray="4 4"/>';
+ function pointer(i){focus=Math.max(0,Math.min(last,i));$("slider").value=focus;
+ $("marker").setAttribute("d","M"+x(focus)+" 16V294");
+ $("legend").innerHTML="<b>"+days[focus]+"</b>"+show.map((p,j)=>'<span style="--dot:'+col[j]+'">'+names[p]+"　"+(drawdown?pct(arrays[j][focus]):arrays[j][focus].toFixed(4))+"</span>").join("")}
+ chart.onpointermove=e=>{const box=chart.getBoundingClientRect();pointer(Math.round(((e.clientX-box.left)*width/box.width-54)/(width-72)*last))};
+ $("slider").oninput=()=>pointer(+$("slider").value);pointer(focus);
+ $("nav").setAttribute("aria-pressed",String(!drawdown));$("dd").setAttribute("aria-pressed",String(drawdown));
+ $("rule").textContent=notes[k];
+ $("rows").innerHTML=keys.map(p=>{const v=series(p),r=v[last]/1e6;return '<tr class="'+(p===k?"active":"")+'"><td>'+names[p]+"</td><td>"+pct(r-1)+"</td><td>"+pct(r**(1/DATA.years)-1)+"</td><td>"+pct(Math.min(...falls(v)))+"</td><td>"+money(v[last])+"</td></tr>"}).join("");
+ $("annual").innerHTML="<thead><tr><th>年份</th>"+show.map(p=>"<th>"+names[p]+"</th>").join("")+"</tr></thead><tbody>"+yearKeys.map((yr,i)=>{const a=startOf(yr),b=i===yearKeys.length-1?last:startOf(yearKeys[i+1])-1;return "<tr><td>"+yr+"</td>"+show.map(p=>{const v=series(p),ret=v[b]/(a?v[a-1]:1e6)-1;return '<td class="'+(ret<0?"negative":"")+'">'+pct(ret)+"</td>"}).join("")+"</tr>"}).join("")+"</tbody>";
+}
+for(const id of ["mode","pick","hold"])$(id).onchange=update;
+$("dd").onclick=()=>{drawdown=true;update()};$("nav").onclick=()=>{drawdown=false;update()};
+window.addEventListener("resize",update);update();
+</script></html>

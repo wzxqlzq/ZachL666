@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>农业银行 · 先买后卖</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#163448;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1150px;margin:auto;padding:24px}header{padding:16px 0 6px;border-top:5px solid #096f66}small{color:#007368;letter-spacing:.1em}h1{margin:2px 0 7px;font-size:clamp(23px,4vw,34px)}h2{font-size:19px;margin:0 0 6px}p,footer{color:#506a79;margin:4px 0 12px}nav,.cards{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}label{display:grid;gap:4px;font-size:14px}select{font:inherit;color:#163448;border:1px solid #c8d6dc;border-radius:7px;background:white;padding:8px}.cards{margin-top:16px}.cards div{background:#14394e;border-radius:10px;color:#d3e7ee;padding:15px 20px}.cards div:first-child{background:#086b62}b{font-size:29px;color:white;display:block}section{background:white;border:1px solid #dfe8ec;border-radius:13px;margin:16px 0;padding:19px 22px}.scroll{overflow-x:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px}th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #e7eef1}th{color:#4b687b;background:#f0f5f7;font-weight:500}tr :first-child{position:sticky;left:0;background:white;text-align:left;font-weight:600}tr.mark td,tr:hover td{background:#e1f3ed}.pos,strong{color:#006e62;font-weight:650}.neg{color:#a14923}svg{display:block;width:100%;min-width:740px}input{width:100%;accent-color:#0a766c}footer,.note{font-size:13px}summary{cursor:pointer;color:#076f64;font-weight:620}
+@media(max-width:720px){main{padding:14px 11px}nav{grid-template-columns:1fr 1fr;gap:9px}nav label:first-child{grid-column:span 2}.cards{grid-template-columns:1fr;gap:6px}.cards div{display:flex;justify-content:space-between;align-items:center;padding:9px 14px}b{font-size:22px}section{padding:13px 10px}select{width:100%}}
+</style>
+<main><header><small>601288.SH　/　2017.01.03 — 2026.12.16</small>
+<h1>正 T 留下的股份，够补回少买的底仓吗？</h1>
+<p>100 万元起步。每轮先加仓，反弹后少卖一手旧股。折算股数包括余额按收盘价扣费后可买的整手。全部持仓按日估值，期末不强平。</p></header>
+<nav><label>策略<select id="pick"></select></label><label>盘中成交条件<select id="mode"></select></label><label>执行方式<select id="method"></select></label></nav>
+<div class="cards" id="cards"></div>
+<section><h2>期末持股拆解</h2><p id="explain"></p><div class="scroll" id="parts"></div>
+<p class="note">首次买入、后续复投、完成留股和未完加仓相加，得到期末实持。未完加仓仍在占用本金。折算只作比较，没有按期末收盘价实际交易。</p></section>
+<section><h2>正 T 和两种对照</h2><p>“不做 T”保留同样的初始周转金，或将首笔股息留在现金里。每次股息组的对照是留 5 个交易日再买。直接复投组从第一天就用全部预算建仓。</p><div class="scroll" id="compare"></div>
+<p class="note">盘中按指定涨幅和扣费回本价取高。竞价按前一日日末信号执行，实际开盘卖价可能不足以回本。日内做完的回合不产生次日竞价指令。</p></section>
+<section><h2>成交假设有多大影响？</h2><div class="scroll" id="sensitivity"></div>
+<p class="note">各半分账使用两个 50 万元独立账户，触价和穿价各一户，按日加总净值。5 分钟只复核成交路径。</p></section>
+<section><small>连续账户　/　固定盘中穿价一分</small><h2>每月相对直接复投的股数变化</h2><p>折算股数比直接复投多时曲线高于零线。滑块可查看当月累计留股与未完成仓位。2026 年 12 月取 16 日收盘。</p>
+<div class="scroll" id="chart"></div><input type="range" id="month" aria-label="查看每月底股数" min="0" max="119" value="119"><p id="readout"></p><div class="scroll" id="annual"></div></section>
+<section><small>独立重启　/　固定穿价一分</small><h2>同样 100 万，不同入场时间</h2><p id="reset"></p><div class="scroll" id="windows"></div></section>
+<section><details open><summary>如何读这组回测</summary>
+<p>首日建仓按 10 点价格上浮 2% 作为申报上限并预留资金，未动用的现金下次复投。预留 5%、10%、15% 为初始本金比例。首笔股息组用首次到账股息持续做 T，后续股息另行复投。</p>
+<p>每次股息组在上一轮已结束时，最多等 5 个交易日找买点。买入后不限定退出天数，卖出回款次日投入长期账户。未触发买入则第六个交易日复投。</p>
+<p>10 点按首根高低中点下一档挂买单，13:30 撤余单。买入所在 30 分钟结束后才挂卖单，每轮仅卖隔夜旧股。目标设为反弹 1%、2% 或只求收回本金留一手。计入当轮已收股息与交易税费。14:30 撤单，未卖出则次日继续等待。</p>
+<p>固定数量版预留 10 万元，严格每次买 10,000 股、卖 9,900 股，资金不足则不下单。其余组按当前周转资金能买的整手定量。只允许一个未完成回合。</p></details></section>
+<footer>vn.py · 30 分钟信号 · A 股 T+1 · 估计佣金万 0.84，最低 5 元，另计历史过户费和卖出印花税 · 税前股息 · 零滑点。未模拟实际排队和市场冲击。早期分时与日线个别收盘差异可达 3 分。所有结果来自已见样本。</footer></main>
+<script>
+const D=__JSON__,el=id=>document.getElementById(id),q=x=>Math.round(x).toLocaleString('zh-CN'),pct=x=>(100*x).toFixed(2)+'%',amt=x=>x.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const delta=x=>'<td class="'+(x<0?'neg':'pos')+'">'+(x>0?'+':'')+q(x)+'</td>';
+function mount(id,items,val){el(id).innerHTML=Object.entries(items).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');el(id).value=val;el(id).onchange=show}
+function table(id,fields,rows,chosen=-1){el(id).innerHTML='<table><thead><tr>'+fields.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===chosen?'mark':'')+'">'+r.map(x=>String(x).startsWith('<td')?x:'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function graph(){
+const a=D.monthly[el('pick').value],b=D.monthly.drip,ds=a.map((r,i)=>r[1]-b[i][1]),n=Number(el('month').value),hi=Math.max(...ds,100),lo=Math.min(...ds,-100),X=i=>80+i*920/119,Y=d=>17+196*(hi-d)/(hi-lo);
+let svg='<svg viewBox="0 0 1020 251" role="img" aria-label="月末折算股数差"><rect x="'+X(72)+'" y="8" width="365" height="219" fill="#f0f6f6"/>';
+let prev=-50;
+for(let d of [hi,0,lo]){const p=Y(d);svg+='<path d="M80 '+p+'H1000" stroke="'+(d?'#ccdade':'#587587')+'"/>';if(p-prev>14){svg+='<text x="70" y="'+(p+4)+'" text-anchor="end" fill="#385564" font-size="13">'+q(d)+'</text>';prev=p}}
+D.years.forEach((y,i)=>svg+='<text x="'+X(12*i+5)+'" y="244" text-anchor="middle" fill="#35576d" font-size="13">'+y+'</text>');
+el('chart').innerHTML=svg+'<polyline fill="none" stroke="#05776c" stroke-width="2.5" points="'+ds.map((d,i)=>X(i)+','+Y(d)).join(' ')+'"/><path d="M'+X(n)+' 8V226" stroke="#ad582c" stroke-dasharray="4 3"/><circle r="5" cx="'+X(n)+'" cy="'+Y(ds[n])+'" fill="#ad582c"/></svg>';
+el('readout').innerHTML='<strong>'+a[n][0]+'　累计留股 '+q(a[n][2])+'　未完加仓 '+q(a[n][3])+'　比复投多出 '+q(ds[n])+' 股</strong>'}
+function show(){
+const k=el('pick').value,m=el('mode').value,h=el('method').value,keys=Object.keys(D.names);
+const get=(id=k,p='all',s=m)=>{let v=D.data[[p,id,s,h].join('|')];return Object.fromEntries(D.fields.map((f,i)=>[f,v[i]]))};
+const r=get();
+el('cards').innerHTML=[['期末折算股数',q(r.equiv)],['与不做 T 相差',q(r.vs_idle)+' 股'],['与直接复投相差',q(r.vs_drip)+' 股']].map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('');
+el('explain').innerHTML=D.names[k]+' 共完成 <strong>'+r.sells+'</strong> 轮，其中当日完成 '+r.sameday+' 轮。最长等待 '+r.longest+' 个交易日。期末权益 '+amt(r.end)+' 元，相对直接复投差额 '+amt(r.vs_nav)+' 元。';
+table('parts',['方案','首次买入','后续复投','留股','未完加仓','实际股数','现金 / 元','可买','折算'],[k,'drip'].map(id=>{let x=get(id);return [D.names[id],q(x.initial),q(x.div_buys),q(x.kept),q(x.open_qty),q(x.final_shares),amt(x.cash),q(x.extra),q(x.equiv)]}));
+const fields=['方案','折算股数','与不做 T 差','与复投差','留股','最长等待日','净收益','最大回撤'];
+const row=(t,x)=>[t,q(x.equiv),delta(x.vs_idle),delta(x.vs_drip),q(x.kept),x.longest,pct(x.total),pct(x.drawdown)];
+table('compare',fields,keys.map(id=>row(D.names[id],get(id))),keys.indexOf(k));
+table('sensitivity',fields,Object.keys(D.public).map(s=>row(D.public[s],get(k,'all',s))),Object.keys(D.public).indexOf(m));
+graph();
+table('annual',['年份','当年留股','期末未完','期末实持','折算总股数','较复投差','本年差额变化','本年收益','复投收益'],D.years.map(y=>{let v=D.annual[k+'|'+y];return [y,q(v[0]),q(v[1]),q(v[2]),q(v[3]),delta(v[4]),delta(v[5]),pct(v[6]),pct(v[7])]}));
+el('reset').innerHTML=D.names[k]+'　·　'+D.method[h]+'。前四段覆盖全期，其余行与之重叠。';
+table('windows',['区间','直接复投','不做 T','本方案折算','较复投差','留股','待结算股数','净收益','复投收益'],D.windows.map(w=>{const x=get(k,w,'through');return[D.panels[w],q(x.base_equiv),q(x.idle_equiv),q(x.equiv),delta(x.vs_drip),q(x.kept),q(x.open_qty),pct(x.total),pct(get('drip',w,'through').total)]}))}
+mount('pick',D.names,'one10');mount('mode',D.public,'through');mount('method',D.method,'intraday');el('month').oninput=graph;show();
+</script></html>

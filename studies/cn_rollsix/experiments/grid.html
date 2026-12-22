@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>农业银行 · 阶梯交易比较</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#132d3a;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1310px;margin:auto;padding:28px}header,footer,.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:29px;letter-spacing:-.03em;margin:3px 0}h2{font-size:19px;margin:0}small,.muted,footer{color:#536b78}small{font-size:12px}label{display:grid;gap:5px;font-size:12px;color:#4d6771}select{background:white;height:38px;color:#102e3a;border:1px solid #d2dce1;padding:0 30px 0 10px;font:14px system-ui;border-radius:7px}.row{margin:21px 0}section,.card{background:white;border-radius:13px;border:1px solid #dde6e7}section{padding:19px 21px;margin:16px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{padding:16px 19px;min-height:118px}.card b{display:block;font-size:23px;margin:3px 0}.card:first-child{background:#143746;color:white}.card:first-child small{color:#c8dfdf}strong{color:#086e67}p{margin:5px 0}.scroll{overflow:auto;max-height:68vh}table{border-spacing:0;width:100%;white-space:nowrap}td,th{padding:10px 12px;text-align:right;border-bottom:1px solid #e7edef}td:first-child,td:nth-child(2),th:first-child,th:nth-child(2){text-align:left}td:first-child{position:sticky;left:0;background:inherit;font-weight:600}thead th{position:sticky;top:0;background:#f3f7f8;color:#506a77;font-size:12px;z-index:1}thead th:first-child{left:0;z-index:2}tbody tr{background:#fff;cursor:pointer}tr.ref{background:#f1f7f7}tr:hover,tr.on{background:#dfefed}.pos{color:#007362}.neg{color:#ac492c}button{font:inherit;color:inherit;padding:0;background:none;border:none;cursor:pointer}button:focus-visible{outline:2px solid #187f75}.compare{display:grid;grid-template-columns:1fr 1fr;gap:22px}.bar{position:relative;height:18px;background:linear-gradient(to right,transparent 49.6%,#86959c 49.6%,#86959c 50.4%,transparent 50.4%);min-width:105px}.bar span{position:absolute;top:5px;height:8px;border-radius:3px}footer{padding:0 5px 18px;display:block}details{padding-top:7px}summary{cursor:pointer;font-weight:600}a{color:#086e67}@media(max-width:800px){main{padding:12px}.cards{grid-template-columns:1fr 1fr}.compare{grid-template-columns:1fr}section,.card{padding:12px}.card b{font-size:19px}h1{font-size:24px}.row{gap:9px}td,th{padding:8px}.scroll{max-height:55vh}}
+</style>
+<main><header><div><small>601288.SSE　 /　 30 分钟信号　·　5 分钟成交核验</small><h1>农业银行的 35 种阶梯交易方式</h1></div><div class="muted">2017.01.03 — 2026.12.16　｜　100 万元独立起算</div></header>
+<div class="row">
+<label>回测区间<select id="w"><option value="all">连续全期</option><option value="pre">2017 – 2022</option><option value="post">2023 年起</option></select></label>
+<label>盘中成交条件<select id="s"><option value="through">穿一分钱</option><option value="half">两种各半</option><option value="touch">触价</option></select></label>
+<label>执行方式<select id="h"><option value="intraday">盘中限价</option><option value="auction">次日竞价基础</option><option value="guard02">次日竞价上浮 2%</option></select></label>
+<label>交易类型<select id="g"><option value="">全部方法</option></select></label>
+<label>排列依据<select id="sort"><option value="total">累计净收益</option><option value="sharpe">净夏普</option><option value="drawdown">回撤较小优先</option><option value="net_base">对同预算增量</option><option value="equiv">折算股数</option></select></label></div>
+<div class="cards" id="cards"></div>
+<section id="detail"></section>
+<section><h2>方法明细</h2><p class="muted" id="subtitle"></p>
+<div class="scroll"><table><thead><tr><th>方法 · 选中查看</th><th>类型</th><th>累计收益</th><th>较复投 / 元</th><th>净权益差</th><th>较同预算 / 元</th><th>最大回撤</th><th>净夏普</th><th>平均仓位</th><th>折算股数</th><th>成交笔</th><th>费税 / 元</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>怎么看这份结果</h2>
+<p>相同条件下，将直接复投作为主对照。需要预留 10% 的策略同时与留钱不交易比较。收益包含持仓涨跌、税前股息和手续费，现金未计利息，未在期末强制卖出。</p>
+<details open><summary>触价、穿价和竞价</summary><p>买低或卖高一分钱才认定穿价，通常按挂单价成交，跳空按更优开盘价。各半由两个 50 万账户分别取整与扣费。次日竞价只接收盘中每日日末净变化，日内完成的买卖抵消。基础版与保护版区别在买入委托上限及盘前预留，实际以开盘价记账。</p></details>
+<details><summary>持股和分段统计</summary><p>折算股数为实持股数加余额按末日收盘扣买费可买的整手。前后两段分别从 100 万元重启。下方明细按所选列排序，净夏普的正式排名另在 Excel 中按最大回撤 30% 以内统计。展开的年度胜出次数始终是穿价一分、盘中成交、各年分别重启的结果。2026 年只到 12 月 16 日。</p></details>
+<details><summary>执行假设与限制</summary><p>仅卖隔夜可用股，现金与股数不足时限量。佣金按交割单估计为万 0.84，每笔至少 5 元。另计历史过户费与卖出印花税，不加滑点。5 分钟数据无法还原排队和市场冲击，未估算个人股息税。方法筛选使用同一历史样本，未经过前瞻检验。</p></details></section>
+<footer>研究记录　cn_rollsix　 ·　 35 种主动规则　 /　 4 个对照　 /　 13 次派息　 /　 2,417 个交易日</footer></main>
+<script>
+const db=__GRID_DATA__
+const el=id=>document.getElementById(id), pct=x=>(x*100).toFixed(2)+'%', num=x=>Math.round(x).toLocaleString('zh-CN'), money=x=>(x>0?'+':'')+num(x), cls=x=>x>0?'pos':x<0?'neg':''
+let focusKey='divtime'
+const names=db.methods
+for(const group of new Set(Object.values(names).map(t=>t.group)))if(group!='对照')el('g').add(new Option(group,group))
+function render(){
+ const [w,s,h,g,sort]=['w','s','h','g','sort'].map(id=>el(id).value)
+ const basket=db.rows.filter(r=>r.window==w&&r.scenario==s&&r.method==h)
+ const active=basket.filter(r=>names[r.design].group!='对照'&&(!g||names[r.design].group==g)).sort((a,b)=>b[sort]-a[sort])
+ const list=basket.filter(r=>names[r.design].group=='对照').concat(active)
+ const baseline=list.find(r=>r.design=='drip'),best=active[0],wins=active.filter(r=>r.net_drip>0).length
+ const selected=list.find(r=>r.design==focusKey)||best
+ const card=(k,v,u)=>'<div class="card"><small>'+k+'</small><b>'+v+'</b><small>'+u+'</small></div>'
+ el('cards').innerHTML=card('直接复投 · 对照',pct(baseline.total),num(baseline.equiv)+' 股 · 期末折算')+card('所选排序首位 · 主动方法',names[best.design].name,'累计收益 '+pct(best.total))+card('该方法较直接复投',money(best.net_drip)+' 元',money(best.eq_drip)+' 股 · 折算差额')+card('净权益超过复投的做法',wins+' / '+active.length,'当前筛选范围')
+ const k=selected.design,t=names[k],summary=db.annual[k]
+ el('detail').innerHTML='<div class="compare"><div><h2>'+t.name+'</h2><p>'+t.detail+'</p><small>预算对照　'+names[t.control].name+'　·　年初重启胜复投 '+summary.year_wins+' 年，持平 '+summary.ties+' 年</small></div><div><strong>期末实持 '+num(selected.shares)+' 股　·　现金 '+num(selected.cash)+' 元</strong><p>较直接复投 <span class="'+cls(selected.net_drip)+'">'+money(selected.net_drip)+' 元</span>，较同预算 '+money(selected.net_base)+' 元。</p><small>累计收到股息 '+num(selected.dividend)+' 元　·　成交 '+num(selected.fills)+' 笔　·　含首仓和复投</small></div></div>'
+ el('subtitle').textContent='前四行为对照。图中向右代表领先直接复投，向左代表落后。'+(h!='intraday'?'竞价采用所选盘中成交条件产生的次日指令。':'')
+ const peak=Math.max(1,...list.map(r=>Math.abs(r.net_drip)))
+ el('rows').innerHTML=list.map(r=>{
+  const id=r.design,a=r.net_drip,width=Math.abs(a/peak)*50
+  const bar='<div class="bar"><span style="width:'+width+'%;left:'+(a>=0?50:50-width)+'%;background:'+(a>0?'#238b82':'#ce7859')+'"></span></div>'
+  return '<tr data-key="'+id+'" class="'+(k==id?'on':names[id].group=='对照'?'ref':'')+'"><td><button>'+names[id].name+'</button></td><td>'+names[id].group+'</td><td>'+pct(r.total)+'</td><td class="'+cls(a)+'">'+money(a)+'</td><td>'+bar+'</td><td class="'+cls(r.net_base)+'">'+money(r.net_base)+'</td><td>'+pct(r.drawdown)+'</td><td>'+r.sharpe.toFixed(3)+'</td><td>'+pct(r.exposure)+'</td><td>'+num(r.equiv)+'</td><td>'+num(r.fills)+'</td><td>'+num(r.fees)+'</td></tr>'
+ }).join('')
+}
+el('rows').onclick=e=>{const row=e.target.closest('tr');if(row){focusKey=row.dataset.key;render()}}
+for(const id of ['w','s','h','g','sort'])el(id).onchange=render
+render()
+</script></html>

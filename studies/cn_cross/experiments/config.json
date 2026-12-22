@@ -1,0 +1,6 @@
+{
+ "name":"cn_cross","start":"2017-01-03","end":"2026-12-16","interval":"1d",
+ "markets":{"CN":{"currency":"CNY","initial_cash":10000000,"universe_csv":"research_data/pit_cn_us_20261216/CN_membership.csv","terminal_policy":"zero"}},
+ "strategy":{"name":"turtle","entry_window":55,"exit_window":20,"atr_window":20,"risk_per_trade":0.01,"stop_atr_multiple":2},
+ "execution":{"commission_bps":5,"slippage_bps":5,"fill_model":"next_bar_open"}
+}

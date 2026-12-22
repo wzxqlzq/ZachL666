@@ -1,0 +1,12 @@
+[Unit]
+Description=Renew CN Live IP certificate and load it into nginx
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/root/ZachL666/results/cn_live/009/certbot/bin/certbot renew --non-interactive --no-random-sleep-on-renew --quiet --cert-name cn-live --deploy-hook "/usr/sbin/nginx -t && /usr/bin/systemctl reload nginx"
+PrivateTmp=yes
+TimeoutStartSec=15min

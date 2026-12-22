@@ -1,0 +1,107 @@
+<div id="atr-dual-comparison" class="tabular-nums">
+  <h3>首仓与加仓 · 单项参数对照</h3>
+  <div class="text-small text-muted">2017-01-03 至 2026-12-16　·　分层止损　·　每组 64 档</div>
+  <div class="viz-controls">
+    <label class="form-label">名单与退出
+      <select class="form-select" id="atr-pool">
+        <option value="D">R4_long · 移动 10%</option>
+        <option value="B">cap80 · 移动 10%</option>
+        <option value="F">TW8 · 移动 10%</option>
+        <option value="A">cap80 · 海龟</option>
+        <option value="C">R4_long · 海龟</option>
+        <option value="E">TW8 · 海龟</option>
+      </select>
+    </label>
+    <button type="button" class="btn" id="atr-best">本组回撤合格的最高夏普</button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>上限与距离</th><th>首仓</th><th>加仓</th></tr></thead>
+      <tbody id="atr-params"></tbody>
+    </table>
+  </div>
+  <div aria-live="polite" id="atr-values"></div>
+  <hr>
+  <div class="viz-row"><h3>保持其他条件不变</h3><span id="atr-code" class="text-muted text-small"></span></div>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>仅改一项</th><th class="text-end">夏普</th><th class="text-end">夏普差</th><th class="text-end">最大回撤</th><th class="text-end">平均仓位</th><th class="text-end">后段夏普</th></tr></thead>
+      <tbody id="atr-variants"></tbody>
+    </table>
+  </div>
+  <div class="text-small text-muted">后段自 2022 年起　·　N 为首仓固定 ATR　·　超出 30% 回撤上限的路径标记为 †</div>
+  <script type="application/json" id="atr-data">__SPLIT_DATA__</script>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("atr-dual-comparison");
+  const pick = name => root.querySelector("#atr-"+name);
+  const data = JSON.parse(pick("data").textContent);
+  const pool = pick("pool");
+  const levels = [["12%","18%"],["2%","5%"],["0.35%","0.75%"],["0.10%","0.25%"],["2N","3N"],["1N","2N"]];
+  const factors = ["首仓资金","加仓资金","首仓风险","加仓风险","首仓止损","加仓止损"];
+  const controls = [];
+  const pct = x => (100*x).toFixed(2)+"%";
+  const val = x => x.toFixed(3);
+  const sign = x => (x > 0 ? "+" : "") + val(x);
+  const top = () => Object.keys(data[pool.value]).filter(m=>m.startsWith("G") && data[pool.value][m][7]).sort((a,b)=>data[pool.value][b][0]-data[pool.value][a][0])[0] || "G111101";
+  let code = top();
+  ["资金上限","风险上限","止损距离"].forEach((title,row) => {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.textContent=title;
+    tr.append(th);
+    for (let j=0; j<2; j++) {
+      const i=row*2+j;
+      const td=document.createElement("td");
+      const group=document.createElement("div");
+      group.className="viz-row";
+      controls[i]=levels[i].map((choice,b)=>{
+        const btn=document.createElement("button");
+        btn.type="button";
+        btn.className="btn";
+        btn.setAttribute("aria-label",factors[i]+" "+choice);
+        btn.textContent=choice;
+        btn.addEventListener("click",()=>{code=replace(i,b); render(true);});
+        group.append(btn);
+        return btn;
+      });
+      td.append(group);
+      tr.append(td);
+    }
+    pick("params").append(tr);
+  });
+  function replace(i,b){return code.slice(0,i+1)+String(b)+code.slice(i+2);}
+  function render(save){
+    const book=data[pool.value];
+    const today=book[code];
+    const grid=[];
+    controls.forEach((buttons,i)=>{
+      const v=Number(code[i+1]);
+      buttons.forEach((button,b)=>button.setAttribute("aria-pressed",String(v===b)));
+      grid.push([factors[i]+" → "+levels[i][1-v],book[replace(i,1-v)]]);
+    });
+    grid.push(["同首仓不加仓",book["N"+code[1]+code[3]+code[5]]]);
+    pick("values").innerHTML='<div class="viz-grid">'+[["全期夏普",val(today[0])],["年化收益",pct(today[4])],["最大回撤",pct(-today[1])+(today[7]?"":" †")]].map(([label,v])=>'<div class="card viz-stat"><div>'+label+'</div><div class="viz-stat-value">'+v+'</div></div>').join("")+'</div>';
+    pick("code").textContent=code+" · 平均仓位 "+pct(today[2])+" · 后段夏普 "+val(today[3])+" · 实际首仓 "+pct(today[5])+" · 有效持股 "+today[6].toFixed(2);
+    pick("variants").innerHTML=grid.map(([name,row])=>{
+      const d=row[0]-today[0];
+      const style=Math.abs(d)<.0005?"":d>0?"color:var(--green)":"color:var(--red)";
+      return '<tr><td>'+name+'</td><td class="text-end">'+val(row[0])+'</td><td class="text-end" style="'+style+'">'+sign(d)+'</td><td class="text-end">'+pct(-row[1])+(row[7]?"":" †")+'</td><td class="text-end">'+pct(row[2])+'</td><td class="text-end">'+val(row[3])+'</td></tr>';
+    }).join("");
+    if(save && window.openai?.setWidgetState) window.openai.setWidgetState({modelContent:{pool:pool.value,code},privateContent:null}).catch(()=>{});
+  }
+  function restore(state){
+    const s=state?.modelContent;
+    if(s && Object.hasOwn(data,s.pool) && /^G[01]{6}$/.test(s.code) && data[s.pool][s.code]){
+      pool.value=s.pool;
+      code=s.code;
+    }
+    render(false);
+  }
+  pool.addEventListener("change",()=>render(true));
+  pick("best").addEventListener("click",()=>{code=top();render(true);});
+  window.addEventListener("openai:set_globals",e=>restore(e.detail?.globals?.widgetState));
+  restore(window.openai?.widgetState);
+})();
+</script>

@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>农业银行 · 增股实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173145;background:#f1f5f6;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1190px;padding:25px;margin:auto}
+header{padding:18px 0 6px;border-top:5px solid #06766c}small{letter-spacing:.16em;color:#006e67;font-weight:650}h1{font-size:clamp(24px,4vw,36px);margin:3px 0 5px}p,footer{color:#526979;margin:4px 0 12px}h2{font-size:19px;margin:0}section{padding:18px 22px;border:1px solid #d9e3e5;border-radius:14px;background:white;margin:16px 0}nav,.cards{display:grid;gap:12px;grid-template-columns:1.3fr 1fr 1fr}nav{margin-bottom:16px}label{display:grid;gap:4px;font-size:14px}select{border:1px solid #bacccd;border-radius:8px;background:white;color:#0c374d;padding:8px;font:inherit}.cards div{background:#183a50;color:#c7dbe2;padding:14px 19px;border-radius:12px}.cards div:first-child{background:#066d65;color:#def6ee}b{font-size:29px;display:block;color:white;line-height:1.4}strong{color:#006c64}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px}th,td{text-align:right;padding:8px 10px;border-bottom:1px solid #e5edef}th{background:#f0f5f7;font-weight:500;color:#536973}tr :first-child{position:sticky;left:0;text-align:left;font-weight:600;background:white}tr:hover td,tr.mark td{background:#dff3ee}.pos{color:#007467;font-weight:650}.neg{color:#a35226}.note,footer{font-size:13px;margin-top:9px}summary{cursor:pointer;color:#087067;font-weight:600}svg{display:block;min-width:720px;width:100%}input{accent-color:#087a71;width:100%}#stat{color:#0b6861;font-weight:600}.split{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+@media(max-width:730px){main{padding:14px 10px}section{padding:15px 10px}.cards{grid-template-columns:1fr;gap:7px}.cards div{display:flex;justify-content:space-between;align-items:center;padding:9px 14px}b{font-size:23px}nav{grid-template-columns:1fr 1fr}nav label:first-child{grid-column:span 2}select{width:100%}}
+</style>
+<main><header><small>601288.SH　 /　2017.01.03 — 2026.12.16</small>
+<h1>同样 100 万元，最后能多持有多少股？</h1>
+<p>以农业银行买入并直接复投分红为基准。折算股数包含用剩余现金按期末收盘价扣买入费用后可买的整手，账户没有在期末强制交易。</p></header>
+<nav><label>研究方案<select id="pick"></select></label><label>成交条件<select id="mode"></select></label><label>执行方式<select id="method"></select></label></nav>
+<div id="cards" class="cards"></div>
+<section><h2>全期增股来源</h2><p id="money"></p><div class="scroll" id="bridge"></div>
+<p class="note">首次买入加后续投入，加已回补的股数增减，再减仍待回补的卖出数量，得到实持。后续投入含分红、建仓余额和可用零头。</p></section>
+<section><h2>四种成交假设下的结果</h2><p>各半分账为 50 万元触价和 50 万元穿价两个独立账户，分别按整手取整后相加。5 分钟仅验证成交路径。</p><div class="scroll" id="modes"></div></section>
+<section><h2>相同条件下的 22 组方案</h2><p>切换上方选项可查看各方案，超额按同一执行方式下的直接复投账户计算。</p><div class="scroll" id="list"></div></section>
+<section><div class="split"><h2>每段重新投入 100 万</h2><small>固定穿价 1 分</small></div><p id="details"></p><div class="scroll" id="windows"></div><p class="note">前四段覆盖全期，后几组与之重叠。每次空仓重新建仓，保留指标预热。2026 年截至 12 月 16 日。</p></section>
+<section><div class="split"><h2>持仓延续时，增股发生在哪一年？</h2><small>盘中穿价 1 分</small></div><p>曲线为每月末相对直接复投多出的折算股数，2026 年 12 月取最后可用收盘。移动滑块查看实持和折算差。</p>
+<div class="scroll" id="graph"></div><input type="range" id="month" min="0" max="119" value="119" aria-label="选择月末"><p id="stat"></p><div class="scroll" id="years"></div></section>
+<section><h2>13 次派息后，等回落买入是否更便宜？</h2><p id="divline"></p><div class="scroll" id="divs"></div>
+<p class="note">固定比较直接复投加次日补买与低吸 5 日加次日补买，均为盘中穿价。首笔成交价格不包含次日补买，折算差取低吸成交次日的收盘，两边到账金额随持股变化。</p></section>
+<section><details open><summary>策略与成交规则</summary>
+<p>基准在 10 点以当时价格上浮 2% 挂单，预留税费，首日和派息日尽量买满。补买版在每次实际买到的下一交易日再用可用余额买一次。分红低吸以到账日 10 点价格下方 1% 挂单，第 5 天或第 20 天 14 点仍未成交时改用当时价格上浮 2% 的限价。</p>
+<p>波段版保留约八成初始股份，另将两档各约一成旧股在箱体中点上方 2、3 步卖出。只在 30 分钟线完成后再下回补单。到期未回补时以当时价格加 2 分申报，可能买回更少。留零头版每一档单独滚动使用剩余现金。其余版本将零头用于下一次派息复投。冲高回落版在首根高点高于扣息昨收至少 1% 且已回落至少半 ATR 和一分钱时才卖出。</p>
+<p>穿价要求行情向有利方向多走 1 分，按限价或更优开价成交。次日竞价按日末档位变化执行，日内已回补的交易不产生新指令。两版分别用涨停价和参考价上浮 2% 预留买入资金。实际开盘可能未成交。</p></details></section>
+<footer>vn.py · T+1 · 30 分钟信号 · 估计佣金万 0.84，最低 5 元，另计历史过户费和卖出印花税 · 税前股息 · 零滑点。早期分时和日线收盘存在最多 3 分的差异。未模拟真实排队和冲击。全部方案均在已见样本上比较。</footer></main>
+<script>
+const D=__JSON__,el=id=>document.getElementById(id),q=x=>Math.round(x).toLocaleString('zh-CN'),pct=x=>(x*100).toFixed(2)+'%',amt=x=>x.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const diff=x=>'<td class="'+(x<0?'neg':'pos')+'">'+(x>0?'+':'')+q(x)+'</td>';
+function setup(id,d,key){el(id).innerHTML=Object.entries(d).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');el(id).value=key;el(id).onchange=render}
+function table(id,head,rows,i=-1){el(id).innerHTML='<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,j)=>'<tr class="'+(j===i?'mark':'')+'">'+r.map(x=>String(x).startsWith('<td')?x:'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function graph(){
+const k=el('pick').value,a=Object.values(D.monthly[k]),b=Object.values(D.monthly.drip),gap=a.map((r,i)=>r[1]-b[i][1]),n=Number(el('month').value),hi=Math.max(200,...gap),lo=Math.min(-200,...gap),X=i=>90+905*i/119,Y=x=>20+180*(hi-x)/(hi-lo);
+let html='<svg viewBox="0 0 1020 237" aria-label="折算股数差" role="img">';
+for(const t of [lo,0,hi])html+='<path d="M90 '+Y(t)+'H995" stroke="'+(t?'#dae6ea':'#688694')+'"/><text x="80" y="'+(Y(t)+4)+'" text-anchor="end" fill="#476174" font-size="13">'+q(t)+'</text>';
+D.years.forEach((year,i)=>{html+='<text x="'+X(12*i+4)+'" y="228" fill="#476174" text-anchor="middle" font-size="13">'+year+'</text>'});
+el('graph').innerHTML=html+'<polyline stroke="#00796e" stroke-width="2.4" fill="none" points="'+gap.map((v,i)=>X(i)+','+Y(v)).join(' ')+'"/><line x1="'+X(n)+'" x2="'+X(n)+'" y1="13" y2="205" stroke="#ba632f" stroke-dasharray="4 3"/><circle cx="'+X(n)+'" cy="'+Y(gap[n])+'" r="5" fill="#ba632f"/></svg>';
+el('stat').innerHTML=a[n][0]+'　实持 '+q(a[n][2])+'　折算 '+q(a[n][1])+'　复投折算 '+q(b[n][1])+'　差额 '+q(gap[n])+' 股'}
+function render(){
+const k=el('pick').value,h=el('method').value,s=el('mode').value;
+const get=(key=k,w='all',m=s)=>{const values=D.rows[[w,key,m,h].join('|')];return Object.fromEntries(D.fields.map((f,i)=>[f,values[i]]))};
+const r=get(),b=get('drip');
+el('cards').innerHTML=[['实际持股',q(r.held)],['折算股数',q(r.equiv)],['比复投多出的折算股数',(r.extra_equiv>0?'+':'')+q(r.extra_equiv)]].map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('');
+el('money').innerHTML=D.names[k]+' 的期末权益为 <strong>'+amt(r.end)+' 元</strong>，与直接复投相差 <strong>'+amt(r.extra_nav)+' 元</strong>。';
+table('bridge',['方案','首次买入','后续投入','回补增减','待回补','实持','现金 / 元','可买','折算'],[k,'drip'].map(id=>{const x=get(id);return [D.names[id],q(x.initial),q(x.payout),diff(x.cycle),q(x.out),q(x.held),amt(x.cash),q(x.buyable),q(x.equiv)]}));
+const row=(name,x)=>[name,q(x.held),q(x.equiv),diff(x.extra_equiv),pct(x.total),pct(x.drawdown),amt(x.fees),q(x.cycles)];
+const head=['方案','实持','折算','比复投多股','总收益','最大回撤','税费 / 元','完整回补次数'];
+table('modes',head,Object.keys(D.modes).map(m=>row(D.modes[m],get(k,'all',m))),Object.keys(D.modes).indexOf(s));
+table('list',head,Object.keys(D.names).map(id=>row(D.names[id],get(id))),Object.keys(D.names).indexOf(k));
+el('details').innerHTML=D.names[k]+'　·　'+D.methods[h]+'　·　还原首日空仓条件。';
+table('windows',['起点区间','复投折算','实持','折算','折算差','策略收益','复投收益','净值差 / 元'],D.windows.map(w=>{let x=get(k,w,'through'),b=get('drip',w,'through');return[D.periods[w],q(b.equiv),q(x.held),q(x.equiv),diff(x.extra_equiv),pct(x.total),pct(b.total),amt(x.extra_nav)]}));
+graph();table('years',['年份','建仓','后续投入','回补增减','待补变化','期末持有','期末折算差','本年差额变化'],D.years.map(y=>{let v=D.annual[k+'|'+y];return[y,q(v.initial),q(v.payout),diff(v.cycle),q(v.missing_change),q(v.end_held),diff(v.gap),diff(v.gap_change)]}));
+el('divline').innerHTML='低吸版首笔买价更低 '+D.payouts.filter(t=>t.saved>0).length+' 次，更高 '+D.payouts.filter(t=>t.saved<0).length+' 次，其余相同。';
+table('divs',['到账日','低吸买入日','多等交易日','当日买价','低吸买价','每股节约','累计折算差'],D.payouts.map(t=>[t.day,t.buy,t.wait,t.now_price.toFixed(2),t.wait_price.toFixed(2),t.saved.toFixed(2),diff(t.gap)]))}
+setup('pick',D.names,'sweep5');setup('mode',D.modes,'through');setup('method',D.methods,'intraday');el('month').oninput=graph;render();
+</script></html>

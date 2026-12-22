@@ -1,0 +1,25 @@
+[Unit]
+Description=CN Live login sessions
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+User=cn-live-auth
+StateDirectory=cn-live-auth
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3.11 -IB /usr/local/lib/cn-live/auth.py
+Restart=on-failure
+RestartSec=5s
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET
+CapabilityBoundingSet=
+MemoryMax=192M
+
+[Install]
+WantedBy=multi-user.target

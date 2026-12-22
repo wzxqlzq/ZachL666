@@ -1,0 +1,356 @@
+{
+ "version": "fixed-v1",
+ "market": "CN",
+ "hypothesis": "固定A与C两本独立账户。两者在不同行情中风险表现不同，考察分散规则能否兼顾绝对夏普和回撤约束。只分配一次本金，不再调权。曾见过旧策略各段数据和前两轮结果，证据用于模拟观察。",
+ "failure": "双轨任一正式区间回撤超30%或核账失败即拒绝，历史较低净夏普至少0.80。全程提前起跑及测试成本加倍也须双回撤不超30%、较低夏普为正。拒绝后不递补。",
+ "universe": "原A沪深300每周八只和原C每周十只各按原规则。原A主对照，B、C旁列，均不入围。仅在最初分资，无调仓，无跨账转移或订单净额合并。",
+ "costs": "每笔万五最低5元，模拟滑点万五，印花税及过户费沿用已冻结的双成交引擎，早年权益及费率有近似。",
+ "stability": "每轨训练至少40笔且较低净夏普为正。相邻资金分配档双回撤均合格，邻点较低夏普中位数为正且不低于本档75%。成本加倍双回撤过关且较低净夏普为正。扩窗只作诊断。",
+ "stress": "独立子账户倍增佣金、最低费及滑点。训练否决条件见稳定性。历史测试翻倍成本和2010年7月提前起跑检查均为否决项。同步60日循环块5000次，三个对照六个夏普差的同时区间。",
+ "windows": {
+  "warmup": "2010-01-04",
+  "train": [
+   "2010-11-08",
+   "2015-12-31"
+  ],
+  "validation": [
+   "2016-01-04",
+   "2019-12-31"
+  ],
+  "test": [
+   "2020-01-02",
+   "2026-09-24"
+  ]
+ },
+ "seen_through": "2026-12-21",
+ "execution": [
+  "auction",
+  "guard02"
+ ],
+ "capital": 10000000,
+ "calendar": "results/cn_timesplit/reference/fixedcalendar/fixed_dates.json",
+ "inputs": [
+  "research_data/pit_cn_us_20261216/manifest.json",
+  "research_data/pit_cn_us_20261216/CN_sessions.csv",
+  "research_data/pit_cn_us_20261216/CN_membership.csv",
+  "research_data/pit_cn_us_20261216/CN_securities.csv",
+  "results/cn_timesplit/reference/fixedcalendar/fixed_sources.json"
+ ],
+ "code": [
+  "experiments/base.py",
+  "experiments/market.py",
+  "experiments/run.py",
+  "experiments/evaluate.py",
+  "experiments/diagnose.py",
+  "experiments/lock.py",
+  "experiments/fixed_setup.py",
+  "experiments/fixed_replay.py",
+  "experiments/fixed_checks.py",
+  "experiments/fixed_mix.py"
+ ],
+ "baseline": {
+  "A": {
+   "pool": "CSI_n8",
+   "policy": {
+    "caps": [
+     0.3
+    ],
+    "risks": [
+     0.01
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.12,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "ceiling": 0.26,
+    "budget": 0.1,
+    "active": true,
+    "mode": "V",
+    "gap": 0.02,
+    "priority": "code"
+   },
+   "stop": 2.0,
+   "w": 55,
+   "n": 20
+  },
+  "B": {
+   "pool": "CSI_n8",
+   "policy": {
+    "caps": [
+     0.18
+    ],
+    "risks": [
+     0.0075
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.12,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "stop": 2.0,
+   "w": 55,
+   "n": 20
+  },
+  "C": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.12
+    ],
+    "risks": [
+     0.0035
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "stop": 3.0,
+   "w": 55,
+   "n": 20
+  }
+ },
+ "candidates": {
+  "Mix40": {
+   "legs": {
+    "A": {
+     "pool": "CSI_n8",
+     "policy": {
+      "caps": [
+       0.3
+      ],
+      "risks": [
+       0.01
+      ],
+      "stops": [
+       2.0
+      ],
+      "step": 0.5,
+      "trail": 0.12,
+      "legacy": false,
+      "initial": 4000000.0,
+      "fee": 0.0005,
+      "slip": 0.0005,
+      "anchor": true,
+      "layered": false,
+      "ceiling": 0.26,
+      "budget": 0.1,
+      "active": true,
+      "mode": "V",
+      "gap": 0.02,
+      "priority": "code"
+     },
+     "stop": 2.0,
+     "w": 55,
+     "n": 20
+    },
+    "C": {
+     "pool": "CSI_ref",
+     "policy": {
+      "caps": [
+       0.12
+      ],
+      "risks": [
+       0.0035
+      ],
+      "stops": [
+       2.0
+      ],
+      "step": 0.5,
+      "trail": 0.1,
+      "legacy": false,
+      "initial": 6000000.0,
+      "fee": 0.0005,
+      "slip": 0.0005,
+      "anchor": true,
+      "layered": false,
+      "mode": "F",
+      "gap": null,
+      "ceiling": 0.0,
+      "budget": 0.0,
+      "active": false,
+      "priority": "code"
+     },
+     "stop": 3.0,
+     "w": 55,
+     "n": 20
+    }
+   }
+  },
+  "Mix50": {
+   "legs": {
+    "A": {
+     "pool": "CSI_n8",
+     "policy": {
+      "caps": [
+       0.3
+      ],
+      "risks": [
+       0.01
+      ],
+      "stops": [
+       2.0
+      ],
+      "step": 0.5,
+      "trail": 0.12,
+      "legacy": false,
+      "initial": 5000000.0,
+      "fee": 0.0005,
+      "slip": 0.0005,
+      "anchor": true,
+      "layered": false,
+      "ceiling": 0.26,
+      "budget": 0.1,
+      "active": true,
+      "mode": "V",
+      "gap": 0.02,
+      "priority": "code"
+     },
+     "stop": 2.0,
+     "w": 55,
+     "n": 20
+    },
+    "C": {
+     "pool": "CSI_ref",
+     "policy": {
+      "caps": [
+       0.12
+      ],
+      "risks": [
+       0.0035
+      ],
+      "stops": [
+       2.0
+      ],
+      "step": 0.5,
+      "trail": 0.1,
+      "legacy": false,
+      "initial": 5000000.0,
+      "fee": 0.0005,
+      "slip": 0.0005,
+      "anchor": true,
+      "layered": false,
+      "mode": "F",
+      "gap": null,
+      "ceiling": 0.0,
+      "budget": 0.0,
+      "active": false,
+      "priority": "code"
+     },
+     "stop": 3.0,
+     "w": 55,
+     "n": 20
+    }
+   }
+  },
+  "Mix60": {
+   "legs": {
+    "A": {
+     "pool": "CSI_n8",
+     "policy": {
+      "caps": [
+       0.3
+      ],
+      "risks": [
+       0.01
+      ],
+      "stops": [
+       2.0
+      ],
+      "step": 0.5,
+      "trail": 0.12,
+      "legacy": false,
+      "initial": 6000000.0,
+      "fee": 0.0005,
+      "slip": 0.0005,
+      "anchor": true,
+      "layered": false,
+      "ceiling": 0.26,
+      "budget": 0.1,
+      "active": true,
+      "mode": "V",
+      "gap": 0.02,
+      "priority": "code"
+     },
+     "stop": 2.0,
+     "w": 55,
+     "n": 20
+    },
+    "C": {
+     "pool": "CSI_ref",
+     "policy": {
+      "caps": [
+       0.12
+      ],
+      "risks": [
+       0.0035
+      ],
+      "stops": [
+       2.0
+      ],
+      "step": 0.5,
+      "trail": 0.1,
+      "legacy": false,
+      "initial": 4000000.0,
+      "fee": 0.0005,
+      "slip": 0.0005,
+      "anchor": true,
+      "layered": false,
+      "mode": "F",
+      "gap": null,
+      "ceiling": 0.0,
+      "budget": 0.0,
+      "active": false,
+      "priority": "code"
+     },
+     "stop": 3.0,
+     "w": 55,
+     "n": 20
+    }
+   }
+  }
+ },
+ "trial_budget": 3,
+ "shortlist": 3,
+ "objective": {
+  "min_sharpe": 0.8
+ },
+ "paper": {
+  "min_trades": 30,
+  "review": "至少观察12个月并逐月核对，每套至少30笔实际模拟成交。到期两轨均未越过30%且扣费夏普为正才进入下一轮评审，证据不足则继续观察。",
+  "stop": "模拟收盘回撤超过30%暂停新增风险，行情缺失、版本不一致或对账异常立即停记并复核。禁止真实下单。"
+ }
+}

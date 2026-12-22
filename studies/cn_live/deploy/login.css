@@ -1,0 +1,90 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 20% 0, #dcefe9, transparent 57%), #f2f6f8;
+  color: #142733;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  font:
+    16px/1.55 Inter,
+    -apple-system,
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Noto Sans SC",
+    sans-serif;
+}
+main {
+  width: min(426px, 100%);
+  padding: clamp(24px, 6vw, 40px);
+  background: white;
+  border: 1px solid #deebe9;
+  border-radius: 20px;
+  box-shadow: 0 18px 52px #13343c0b;
+}
+.brand {
+  font-size: 1.36rem;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+svg {
+  width: 36px;
+}
+h1 {
+  font-size: 1.55rem;
+  margin: 0 0 6px;
+}
+p {
+  font-size: 0.92rem;
+  margin: 0;
+  color: #607483;
+}
+label {
+  display: block;
+  font-size: 0.94rem;
+  margin: 20px 0 7px;
+  font-weight: 550;
+}
+button,
+input {
+  font: inherit;
+  width: 100%;
+  border-radius: 9px;
+  padding: 11px 14px;
+  border: 1px solid #cfdce0;
+}
+input:focus,
+button:focus-visible {
+  outline: 3px solid #4fcbb1;
+  outline-offset: 2px;
+}
+button {
+  cursor: pointer;
+  color: white;
+  background: #007761;
+  border: 0;
+  font-weight: 600;
+  margin-top: 19px;
+}
+button:hover {
+  background: #00604e;
+}
+#switch {
+  font-size: 0.92rem;
+  background: white;
+  color: #007761;
+  padding: 4px;
+  margin-top: 13px;
+}
+#error:not(:empty) {
+  color: #b72735;
+  margin-top: 10px;
+}

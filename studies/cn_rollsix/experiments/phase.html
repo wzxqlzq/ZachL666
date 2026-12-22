@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>农业银行 · 持有与阶梯交易</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#162f42;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{margin:auto;max-width:1170px;padding:30px 22px}header{border-top:5px solid #087c75;padding:16px 0 4px}h1{font-size:clamp(23px,4vw,35px);margin:3px 0 7px;letter-spacing:.02em}small,p,footer{color:#536c79}p{margin:4px 0 14px}h2{font-size:19px;margin:0 0 9px}section{background:white;margin:16px 0;border:1px solid #dfe7ea;border-radius:13px;padding:20px 24px}select{appearance:auto;background:white;border:1px solid #b1c6cd;color:#11384c;font:inherit;padding:6px 12px;border-radius:7px;max-width:100%}label{display:grid;font-size:14px;gap:3px}nav{display:flex;flex-wrap:wrap;gap:10px 18px;margin:10px 0 20px}nav label:first-child{flex:1;min-width:200px}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tiles div{background:#133649;border-radius:12px;color:#bbd8df;padding:16px 20px}.tiles b{display:block;font-size:29px;color:white;line-height:1.5}.tiles div:first-child{background:#066b64;color:#d1f2ea}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}td,th{padding:9px 10px;text-align:right;border-bottom:1px solid #e5ecee}th{color:#456170;background:#f1f6f7;font-weight:500}tr :first-child{text-align:left;position:sticky;left:0;background:white;font-weight:600}tr:hover td,tr.selected td{background:#e8f6f1}td.good{color:#006e64;font-weight:600}td.bad{color:#a45925}#bars{min-width:690px}#bars svg{display:block;width:100%}.dot{display:inline-block;height:11px;width:11px;border-radius:3px;margin-right:6px}footer{font-size:13px;padding-bottom:24px}.mono{letter-spacing:.14em;color:#087d78;font-weight:650;font-size:12px}.note{font-size:13px;margin:10px 0 0}strong{color:#0d6a64}@media(max-width:720px){main{padding:16px 11px}section{padding:15px 12px}.tiles{grid-template-columns:1fr;gap:6px}.tiles div{padding:9px 14px;display:flex;justify-content:space-between;align-items:center}.tiles b{font-size:23px}label{flex:1}nav{gap:10px}nav label:first-child{min-width:100%}}
+</style>
+<main><header><div class="mono">601288.SH　/　2017.01.03 — 2026.12.16</div>
+<h1>农行的持有收益，集中在哪几年？</h1>
+<p>从 100 万元出发，比较连续持有、分段重新建仓和三档波段交易。2026 年截至 12 月 16 日。</p></header>
+<nav>
+<label>对比方案<select id="pick"></select></label>
+<label>盘中信号成交条件<select id="scene"></select></label>
+<label>执行方式<select id="method"></select></label>
+</nav>
+<div id="tiles" class="tiles"></div>
+<section><h2>持有账户的利润来源</h2><p>同一批股票从 2017 年持有，现金分红留在账户内。每段的净利润均含浮动盈亏。</p><div class="scroll" id="earn"></div><p class="note">按净赚金额计算各段贡献。2024 年起是后半段的子区间，不再重复累加。</p></section>
+<section><h2>连续账户的年度收益</h2><p id="key"></p><div id="bars" style="min-width:0" class="scroll"></div><p class="note" id="rolling"></p></section>
+<section><h2>同一段行情，两种起点</h2><p>左侧沿用前一日持仓和现金，右侧从 100 万空仓重新买入。超额为所选策略减同期持有收益，单位为百分点。</p><div class="scroll" id="windows"></div><p class="note">前四行覆盖整个区间，其余行与之重叠。跨期持仓的分段收益率需连乘。不同起点的重启收益不能直接拼接。</p></section>
+<section><h2>交易贡献与持仓比例</h2><p>以连续账户核对每段的底仓、波段净利润。另用持有和现金的组合，匹配本段的平均股票仓位。</p><div id="pieces" class="scroll"></div><p class="note">同仓位比较用到了整段平均仓位，仅供事后诊断，空白表示无法以持有和现金匹配。收益差不能单独证明择时能力。</p></section>
+<section><h2>分红再买和各半分账</h2><p>下表沿用所选执行方式，独立比较三种持有及成交假设。分红再买在到账日用全部可用现金买入，按穿价一分模拟。各半分账指两户各 50 万元，分别用触价和穿价，合并连续净值。</p><div id="extra" class="scroll"></div><p class="note">分红再买和分红留存都只买不卖。各半分账单列固定方案，便于核对基准。竞价版均使用相应盘中信号的次日开盘委托。</p></section>
+<section><h2>所有方案的连续回测</h2><div id="ranks" class="scroll"></div><p class="note">固定方案跨年执行，不按年份切换。原组合按 40% / 35% / 25% 分档，持满 60 个交易日取消卖价下限。底仓版按初始预算买入一次，其余资金延续原组合。趋势拉宽版上行时卖档加倍、下行暂停新开浅档，跟涨版在上行时主动买浅档并暂缓卖出。递减版按持仓时间、波动和趋势下调卖价门槛。</p></section>
+<footer>vn.py · T+1 · 30 分钟信号 · 佣金按交割单推算，另计历史印花税与过户费 · 税前分红 · 零滑点。穿价一分指比限价多走一分才触发，按限价或更优开价成交。5 分钟仅复核路径。竞价按日末档位变化在次日开盘执行，含两套独立资金预留。早期个别收盘价跨数据源最多差 3 分。未模拟实际排队和市场冲击。所有规则均在已见历史样本中比较。</footer></main>
+<script>
+const D=__JSON__;
+const el=id=>document.getElementById(id);
+const opts=(key,items,def)=>{el(key).innerHTML=Object.entries(items).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('');el(key).value=def;el(key).onchange=draw};
+const pct=x=>x==null?'—':(x*100).toFixed(2)+'%',money=x=>(x/10000).toFixed(2),f=(x,y)=>'<td class="'+(x>=y?'good':'bad')+'">'+((x-y)*100).toFixed(2)+'</td>';
+function table(id,heads,rows,chosen=-1){el(id).innerHTML='<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((a,i)=>'<tr class="'+(chosen===i?'selected':'')+'">'+a.map(x=>String(x).startsWith('<td')?x:'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function bars(years,values){
+const all=values.flat(),left=54,step=94,top=25,bottom=268;
+let hi=Math.ceil((Math.max(0,...all)+.035)*10),lo=Math.floor((Math.min(0,...all)-.035)*10),y=v=>bottom-(bottom-top)*(v*10-lo)/(hi-lo);
+let out='<svg style="min-width:730px" viewBox="0 0 1000 308" role="img" aria-label="年度收益对比"><rect x="618" y="2" width="376" height="300" fill="#f3f8f8" rx="5"/>';
+for(let i=lo;i<=hi;i+=1){let h=y(i/10);out+='<path d="M54 '+h+'H994" stroke="'+(i?'#d6e4e8':'#8199a2')+'"/><text x="46" y="'+(h+4)+'" text-anchor="end" fill="#526a78" font-size="12">'+(i*10)+'%</text>'}
+years.forEach((year,i)=>{let x=left+(i+.5)*step;out+='<text x="'+x+'" y="292" text-anchor="middle" fill="#183950" font-size="14">'+year+'</text>';values[i].forEach((v,j)=>{let center=x+(j?21:-21),h=Math.min(y(0),y(v));out+='<rect x="'+(center-13)+'" y="'+h+'" width="26" height="'+Math.abs(y(v)-y(0))+'" fill="'+(j?'#00847a':'#416789')+'" rx="2"><title>'+year+'　'+pct(v)+'</title></rect><text x="'+center+'" y="'+(y(v)+(v<0?14:-6))+'" text-anchor="middle" fill="#264758" font-size="11">'+(v*100).toFixed(1)+'</text>'})});
+el('bars').innerHTML=out+'</svg>'}
+function draw(){
+const k=el('pick').value,g=D.groups[el('scene').value+el('method').value];
+const get=(p,id=k,m='carry')=>Object.fromEntries(D.attrs.map((n,i)=>[n,g[m][id][p][i]])),hold=p=>get(p,'hold'),label=p=>D.periods[p]||p;
+el('tiles').innerHTML=[['2023 年起占持有总利润',pct(hold('post').contribution)],['持有全期收益',pct(hold('all').total)],['所选方案全期收益',pct(get('all').total)]].map(([t,v])=>'<div>'+t+'<b>'+v+'</b></div>').join('');
+table('earn',['连续持有','价差 / 万','分红 / 万','费用 / 元','净赚 / 万','段收益','利润占比'],['pre','post','all','post24'].map(p=>{let r=hold(p);return [label(p),money(r.capital_gain),money(r.dividend),r.fee.toFixed(2),money(r.profit),pct(r.total),pct(r.contribution)]}),1);
+el('key').innerHTML='<i class="dot" style="background:#416789"></i>买入持有　　 <i class="dot" style="background:#00847a"></i>'+D.titles[k]+'　　 单位 %';
+bars(D.years,D.years.map(p=>[hold(p).total,get(p).total]));
+const w=g.rolling[k];el('rolling').innerHTML=k==='hold'?'当前选择持有基准，两组相同。':'每月移动一次，比较完整 36 个月。2023 年前跑赢持有 <strong>'+w.pre.join(' / ')+'</strong> 个窗口，2023 年起 <strong>'+w.post.join(' / ')+'</strong> 个。横跨分界的 35 个窗口另计。窗口有重叠。';
+const panels=['old','mid','recent','new','pre','post','post24','early'];
+table('windows',['区间','连续持有','连续策略','超额','重启持有','重启策略','超额'],panels.map(p=>{let a=get(p),b=get(p,k,'reset');return [label(p),pct(a.benchmark),pct(a.total),f(a.total,a.benchmark),pct(b.benchmark),pct(b.total),f(b.total,b.benchmark)]}));
+table('pieces',['区间','底仓 / 万','波段 / 万','总计 / 万','平均仓位','策略收益','同仓位持有','差额 / 百分点'],['pre','post','all',...D.years].map(p=>{let a=get(p);return [label(p),money(a.core_profit),money(a.grid_profit),money(a.profit),pct(a.exposure),pct(a.total),pct(a.matched),a.matched==null?'—':f(a.total,a.matched)]}),2);
+const lookup=(id,p)=>D.more[[id,'carry',el('method').value,p].join('|')];
+table('extra',['区间','持有留存现金','分红再买','再买利润占比','原组合各半','50% 底仓各半','50% ＋跟涨各半'],['pre','post','all','old','mid','recent','new'].map(p=>{let a=lookup('reinvest',p);return [label(p),pct(a[0]),pct(a[1]),pct(a[3]),...['blend','core50','half_ride'].map(id=>pct(lookup(id,p)[2]))]}),2);
+const keys=Object.keys(D.titles);table('ranks',['方案','2017–22','2023 年起','全期累计','最大回撤','平均仓位','分红 / 万','费用 / 万'],keys.map(id=>{let a=get('all',id);return [D.titles[id],pct(get('pre',id).total),pct(get('post',id).total),pct(a.total),pct(a.drawdown),pct(a.exposure),money(a.dividend),money(a.fee)]}),keys.indexOf(k))
+}
+opts('pick',D.titles,'core50');opts('scene',D.cases,'through');opts('method',D.methods,'intraday');draw();
+</script></html>

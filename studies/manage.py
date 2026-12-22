@@ -50,13 +50,14 @@ def init(study: str) -> Path:
     code.mkdir()
     output.mkdir(parents=True)
     (output / "reference").mkdir()
-    for name in ("strategies", "experiments", "validation"):
+    for name in ("strategies", "experiments", "validation", "mining"):
         folder = code / name
         folder.mkdir()
         (folder / ".gitkeep").touch()
     with (code / "README.md").open("x", encoding="utf-8") as readme:
         readme.write(
-            f"# {study}\n\n遵守[研究隔离规则](../README.md)。\n\n"
+            f"# {study}\n\n遵守[研究隔离规则](../README.md)。"
+            "涉及挖掘时必须先按[固定参数研究流程](../MINING.md)登记、分段运行和封存。\n\n"
             "## 研究问题与范围\n\n## 固定条件与可变因素\n\n"
             "## 数据版本与参考快照\n\n## 验证方法与评价标准\n\n"
             f"## 实验记录\n\n本地结果在 `results/{study}/<编号>/`。\n",
@@ -151,7 +152,7 @@ def verify(study: str) -> dict[str, str]:
     return versions
 
 
-def new_run(study: str) -> Path:
+def new_run(study: str, *, purpose: str = "general") -> Path:
     versions = verify(study)
     output = local("results", study)
     commit = None
@@ -175,6 +176,7 @@ def new_run(study: str) -> Path:
             dict(
                 study=study,
                 run=run.name,
+                purpose=purpose,
                 created=datetime.now(timezone.utc).isoformat(),
                 git_head=commit,
                 references=versions,
@@ -192,13 +194,28 @@ def main() -> None:
         ("init", "创建新研究"),
         ("snapshot", "复制并锁定一组参考文件"),
         ("verify", "核对本地参考副本"),
-        ("new-run", "核验后分配新实验目录，不运行回测"),
+        ("new-run", "分配实验目录，参数挖掘须指定 --mining 和 --stage"),
+        ("seal", "核验挖掘证据并封存阶段结论"),
     ):
         cmd = commands.add_parser(action, help=help_text)
         cmd.add_argument("study", type=identifier)
         if action == "snapshot":
             cmd.add_argument("version", type=identifier)
             cmd.add_argument("files", nargs="+", type=Path)
+        if action == "new-run":
+            cmd.add_argument(
+                "--mining", type=identifier, help="挖掘轮次，对应 mining/<轮次>.json"
+            )
+            cmd.add_argument(
+                "--stage", choices=["train", "validation", "test", "paper"]
+            )
+            cmd.add_argument("--previous", help="同轮上一阶段已封存的编号")
+            cmd.add_argument("--retry", help="同阶段技术失败的编号")
+            cmd.add_argument("--reason", help="技术失败原因，不能用于更换参数")
+            cmd.add_argument("--first", help="模拟观察首日 YYYY-MM-DD")
+            cmd.add_argument("--until", help="模拟观察末日 YYYY-MM-DD")
+        if action == "seal":
+            cmd.add_argument("run")
     args = parser.parse_args()
     try:
         if args.action == "init":
@@ -210,7 +227,23 @@ def main() -> None:
             print(snapshot(args.study, args.version, args.files))
         elif args.action == "verify":
             print(f"{args.study} 校验通过，已登记参考版本 {len(verify(args.study))} 个")
+        elif args.action == "seal" or args.mining:
+            if __package__:
+                from . import mining
+            else:
+                import mining
+            print(
+                mining.seal(args.study, args.run)
+                if args.action == "seal"
+                else mining.begin(args)
+            )
         else:
+            if any(
+                value is not None
+                for key, value in vars(args).items()
+                if key not in ("action", "study")
+            ):
+                raise ValueError("阶段、重试和前向登记须指定 --mining")
             print(new_run(args.study))
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))

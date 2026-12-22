@@ -1,0 +1,2668 @@
+{
+ "version": "fixed-v1",
+ "market": "CN",
+ "hypothesis": "周选十只、单股本金上限15%下，适中的ATR风险和跟踪退出有望跨期保持正的风险调整收益。比较突破、止损、退出和风险的邻近区域。单笔不加仓，不动态调参。",
+ "failure": "主候选任意正式区间或机制回撤超过30%、无交易、核账失败均停止。历史测试取双机制较低净夏普至少0.80，不主张显著战胜旧策略。不得递补。",
+ "universe": "当时沪深300按既有100日特征与相关性约束周选前十。旧A是正式对照，B、C为额外历史对照，均只读不入围。",
+ "costs": "每笔万五最低5元，模拟滑点万五，印花税及过户费沿用已冻结的双成交引擎，早年权益及费率有近似。",
+ "stability": "训练两轨各至少40笔成交、净夏普为正。四轴上下各一格为邻点，不含自身，至少2/3邻点双回撤达标，邻点的双轨较低夏普中位数为正，且不低于本点的75%。三次扩窗只诊断。相同净值和成交数去重。",
+ "stress": "训练期所有候选翻倍佣金、最低佣金与滑点，要求双回撤不超30%、较低夏普为正。测试期对最终方案与对照做相同压力，并自2010-07-05起跑，均作附加诊断，不反向改选。区间用同步60日区块5000次、三对照双机制同时校正。",
+ "windows": {
+  "warmup": "2010-01-04",
+  "train": [
+   "2010-11-08",
+   "2015-12-31"
+  ],
+  "validation": [
+   "2016-01-04",
+   "2019-12-31"
+  ],
+  "test": [
+   "2020-01-02",
+   "2026-09-24"
+  ]
+ },
+ "seen_through": "2026-12-21",
+ "execution": [
+  "auction",
+  "guard02"
+ ],
+ "capital": 10000000,
+ "calendar": "results/cn_timesplit/reference/fixedcalendar/fixed_dates.json",
+ "inputs": [
+  "research_data/pit_cn_us_20261216/manifest.json",
+  "research_data/pit_cn_us_20261216/CN_sessions.csv",
+  "research_data/pit_cn_us_20261216/CN_membership.csv",
+  "research_data/pit_cn_us_20261216/CN_securities.csv",
+  "results/cn_timesplit/reference/fixedcalendar/fixed_sources.json"
+ ],
+ "code": [
+  "experiments/base.py",
+  "experiments/market.py",
+  "experiments/run.py",
+  "experiments/evaluate.py",
+  "experiments/diagnose.py",
+  "experiments/lock.py",
+  "experiments/fixed_setup.py",
+  "experiments/fixed_replay.py",
+  "experiments/fixed_checks.py"
+ ],
+ "baseline": {
+  "A": {
+   "pool": "CSI_n8",
+   "policy": {
+    "caps": [
+     0.3
+    ],
+    "risks": [
+     0.01
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.12,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "ceiling": 0.26,
+    "budget": 0.1,
+    "active": true,
+    "mode": "V",
+    "gap": 0.02,
+    "priority": "code"
+   },
+   "stop": 2.0,
+   "w": 55,
+   "n": 20
+  },
+  "B": {
+   "pool": "CSI_n8",
+   "policy": {
+    "caps": [
+     0.18
+    ],
+    "risks": [
+     0.0075
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.12,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "stop": 2.0,
+   "w": 55,
+   "n": 20
+  },
+  "C": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.12
+    ],
+    "risks": [
+     0.0035
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "stop": 3.0,
+   "w": 55,
+   "n": 20
+  }
+ },
+ "candidates": {
+  "W45_S20_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S20_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W45_S25_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S25_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W45_S30_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W45_S30_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 45,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S20_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S20_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W55_S25_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S25_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W55_S30_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W55_S30_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 55,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S20_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S20_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.0
+  },
+  "W65_S25_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S25_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 2.5
+  },
+  "W65_S30_T9_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T9_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T9_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.09,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T10_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T10_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T10_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.1,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T11_R40": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.004
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T11_R50": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.005
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  },
+  "W65_S30_T11_R60": {
+   "pool": "CSI_ref",
+   "policy": {
+    "caps": [
+     0.15
+    ],
+    "risks": [
+     0.006
+    ],
+    "stops": [
+     2.0
+    ],
+    "step": 0.5,
+    "trail": 0.11,
+    "legacy": false,
+    "initial": 10000000.0,
+    "fee": 0.0005,
+    "slip": 0.0005,
+    "anchor": true,
+    "layered": false,
+    "mode": "F",
+    "gap": null,
+    "ceiling": 0.0,
+    "budget": 0.0,
+    "active": false,
+    "priority": "code"
+   },
+   "w": 65,
+   "n": 20,
+   "stop": 3.0
+  }
+ },
+ "trial_budget": 81,
+ "shortlist": 3,
+ "objective": {
+  "min_sharpe": 0.8
+ },
+ "paper": {
+  "min_trades": 30,
+  "review": "至少观察12个月并逐月核对，每套至少30笔实际模拟成交。到期两轨均未越过30%且扣费夏普为正才进入下一轮评审，证据不足则继续观察。",
+  "stop": "模拟收盘回撤超过30%暂停新增风险，行情缺失、版本不一致或对账异常立即停记并复核。禁止真实下单。"
+ }
+}

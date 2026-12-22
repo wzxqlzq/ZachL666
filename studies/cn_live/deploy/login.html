@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>登录 · 实盘工作台</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/login.css" />
+    <script src="/login.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#057762" />
+          <path d="m7 12 10 18h6L13 12z" fill="#fff" />
+          <path d="m19 18 4 7 10-16h-7l-4 7-1-2z" fill="#71ebbe" /></svg
+        >VeighNa
+      </div>
+      <h1>登录实盘工作台</h1>
+      <p id="hint">输入工作台密码，查看持仓和交易记录。</p>
+      <form method="post" action="/session">
+        <input hidden type="text" name="username" value="工作台" autocomplete="username" />
+        <label for="password">工作台密码</label>
+        <input
+          id="password"
+          type="password"
+          required
+          maxlength="128"
+          autocomplete="current-password"
+          placeholder="请输入密码"
+          autofocus
+        />
+        <div id="change" hidden>
+          <label for="next">新密码</label>
+          <input
+            id="next"
+            type="password"
+            minlength="14"
+            maxlength="128"
+            placeholder="至少 14 个字符"
+            autocomplete="new-password"
+          />
+          <label for="repeat">再次输入新密码</label>
+          <input id="repeat" type="password" minlength="14" maxlength="128" autocomplete="new-password" />
+        </div>
+        <p id="error" role="alert"></p>
+        <button id="submit" type="submit">登录</button>
+        <button id="switch" type="button">修改密码</button>
+      </form>
+    </main>
+  </body>
+</html>
